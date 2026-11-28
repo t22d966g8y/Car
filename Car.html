@@ -100,6 +100,11 @@ label{display:block;font-size:13px;font-weight:700;color:var(--sub);margin:12px 
 .dl{display:grid;grid-template-columns:86px 1fr;gap:9px 10px;margin:16px 0 0;font-size:16px}
 .dl dt{color:var(--red);font-weight:800}.dl dd{margin:0;white-space:pre-wrap;word-break:break-word}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.cost{background:var(--card);border:2.5px solid var(--ink);border-radius:14px 17px 13px 18px;box-shadow:4px 4px 0 var(--gold),4px 4px 0 2.5px var(--ink);padding:14px 16px 16px;margin:0 4px 20px 0}
+.cost span{display:block;font-size:14px;font-weight:800;color:var(--blue)}
+.cost b{display:block;font:400 38px/1.2 var(--hand);color:var(--red);word-break:break-all}
+.cost small{display:block;font-size:13px;color:var(--sub);margin-top:2px}
+input[type=date].f{min-height:46px;-webkit-appearance:none;appearance:none;text-align:left}
 </style>
 </head>
 <body>
@@ -143,6 +148,13 @@ label{display:block;font-size:13px;font-weight:700;color:var(--sub);margin:12px 
   </div>
   <label for="series">系列／編號</label>
   <input class="f" id="series" placeholder="選填">
+  <div class="row">
+    <div><label for="date">購買日期</label><input class="f" id="date" type="date"></div>
+    <div><label for="price">購入價格</label><input class="f" id="price" type="number" inputmode="decimal" min="0" step="any" placeholder="例如 370"></div>
+  </div>
+  <label for="channel">通路</label>
+  <input class="f" id="channel" list="chl" placeholder="例如 Yahoo 拍賣、蝦皮、實體店">
+  <datalist id="chl"></datalist>
   <label class="ck"><input type="checkbox" id="box">有保留包裝</label>
   <label for="note">備註</label>
   <textarea class="f" id="note" rows="2" placeholder="購買日期、價格、狀況…"></textarea>
@@ -205,6 +217,7 @@ async function shrink(file){
 }
 
 var view='cards',sk='id',sd=-1;
+function money(n){return 'NT$ '+Number(n).toLocaleString('en-US',{maximumFractionDigits:2})}
 function fdate(id){try{return new Date(id).toLocaleDateString('zh-TW')}catch(e){return ''}}
 function countBy(k){var m={};cars.forEach(function(c){var v=c[k]||'未填';m[v]=(m[v]||0)+1});return Object.keys(m).map(function(x){return [x,m[x]]}).sort(function(a,b){return b[1]-a[1]})}
 function bars(k,attr){var rows=countBy(k),mx=rows.length?rows[0][1]:1;return rows.map(function(r){var ok=r[0]!=='未填';return '<button class="bk'+(ok?'':' n')+'" '+(ok?attr+'="'+esc(r[0])+'"':'disabled')+'><span class="l">'+esc(r[0])+'</span><span class="t"><i style="width:'+Math.round(r[1]/mx*100)+'%"></i></span><span class="c">'+r[1]+'</span></button>'}).join('')}
@@ -213,6 +226,8 @@ function render(){
   if(brandF!=='全部'&&brands.indexOf(brandF)<0)brandF='全部';
   $('#chips').innerHTML=['全部'].concat(brands).map(function(b){return '<button class="chip" data-b="'+esc(b)+'" aria-pressed="'+(b===brandF)+'">'+esc(b)+'</button>'}).join('');
   $('#bl').innerHTML=brands.map(function(b){return '<option value="'+esc(b)+'">'}).join('');
+  var chs=[];cars.forEach(function(c){if(c.channel&&chs.indexOf(c.channel)<0)chs.push(c.channel)});
+  $('#chl').innerHTML=chs.map(function(b){return '<option value="'+esc(b)+'">'}).join('');
   var q=$('#q').value.trim().toLowerCase();
   var list=cars.filter(function(c){
     if(brandF!=='全部'&&c.brand!==brandF)return false;
@@ -240,16 +255,22 @@ function render(){
   }else{
     var nb=brands.length;
     $('#stats').innerHTML=cars.length?
-      '<div class="big3"><div><b>'+cars.length+'</b><span>總台數</span></div><div><b>'+boxed+'</b><span>有包裝</span></div><div><b>'+nb+'</b><span>品牌數</span></div></div>'+
+      '<div class="big3"><div><b>'+cars.length+'</b><span>總台數</span></div><div><b>'+boxed+'</b><span>有包裝</span></div><div><b>'+nb+'</b><span>品牌數</span></div></div>'+costCard()+
       '<div class="sec">各品牌台數（點一下查看）</div>'+bars('brand','data-sb')+
       '<div class="sec">各比例台數（點一下查看）</div>'+bars('scale','data-ss'):emptyMsg;
   }
 }
 
+function costCard(){
+  var priced=cars.filter(function(c){return typeof c.price==='number'&&!isNaN(c.price)});
+  var sum=priced.reduce(function(a,c){return a+c.price},0),miss=cars.length-priced.length;
+  var sub=priced.length?('已填價格 '+priced.length+' 台，平均每台 '+money(sum/priced.length)+(miss?'；另有 '+miss+' 台未填價格':'')):'還沒有填購入價格，到車子的編輯頁填寫後就會累計。';
+  return '<div class="cost"><span>購買總成本</span><b>'+money(sum)+'</b><small>'+sub+'</small></div>';
+}
 function openDetail(c){
   if(!c)return;
   var ph=c.photos&&c.photos.length?c.photos:(c.photo?[c.photo]:[]);
-  var rows=[['品牌',c.brand],['車款',c.name],['比例',c.scale],['顏色',c.color],['系列／編號',c.series],['包裝',c.box?'有保留':'沒有'],['新增日期',fdate(c.id)],['備註',c.note]].filter(function(r){return r[1]});
+  var rows=[['品牌',c.brand],['車款',c.name],['比例',c.scale],['顏色',c.color],['系列／編號',c.series],['包裝',c.box?'有保留':'沒有'],['購買日期',c.date?c.date.replace(/-/g,'/'):''],['通路',c.channel],['購入價格',typeof c.price==='number'?money(c.price):''],['新增日期',fdate(c.id)],['備註',c.note]].filter(function(r){return r[1]});
   $('#dpanel').innerHTML=(ph.length?'<img class="dpic" id="dmain" src="'+ph[0]+'" alt="'+esc(c.name)+'">':'')+(ph.length>1?'<div class="dth">'+ph.map(function(p,i){return '<img src="'+p+'" data-i="'+i+'" alt="照片 '+(i+1)+'"'+(i===0?' class="on"':'')+'>'}).join('')+'</div>':'')+
     '<dl class="dl">'+rows.map(function(r){return '<dt>'+r[0]+'</dt><dd>'+esc(r[1])+'</dd>'}).join('')+'</dl>'+
     '<div class="btns"><button class="btn" id="dclose" type="button">關閉</button><button class="btn main" id="dedit" type="button">編輯</button></div>';
@@ -268,7 +289,9 @@ function setPic(){
 function openForm(c){
   cur=c||null;photos=c?(c.photos&&c.photos.length?c.photos.slice():(c.photo?[c.photo]:[])):[];
   $('#ttl').textContent=c?'編輯小車':'新增小車';
-  ['brand','name','scale','color','series','note'].forEach(function(k){$('#'+k).value=c?(c[k]||''):''});
+  ['brand','name','scale','color','series','date','channel','note'].forEach(function(k){$('#'+k).value=c?(c[k]||''):''});
+  $('#price').value=(c&&typeof c.price==='number')?c.price:'';
+  if(!c)$('#scale').value='1:64';
   $('#box').checked=!!(c&&c.box);$('#del').style.display=c?'':'none';$('#msg').textContent='';$('#aimsg').textContent='';
   setPic();$('#sheet').classList.add('on');
 }
@@ -292,7 +315,8 @@ $('#pic').onclick=function(e){
 };
 async function save(){
   var c={id:cur?cur.id:Date.now(),photo:photos[0]||null,photos:photos.slice(),box:$('#box').checked};
-  ['brand','name','scale','color','series','note'].forEach(function(k){c[k]=$('#'+k).value.trim()});
+  ['brand','name','scale','color','series','date','channel','note'].forEach(function(k){c[k]=$('#'+k).value.trim()});
+  var pn=parseFloat($('#price').value);c.price=isNaN(pn)?null:Math.max(0,pn);
   if(!c.name&&!c.brand&&!c.photo){$('#msg').textContent='請至少填寫品牌、車款，或加入一張照片。';return}
   await dbPut(c);
   var i=cars.findIndex(function(x){return x.id===c.id});
