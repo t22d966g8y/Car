@@ -197,7 +197,7 @@ input[type=date].f{min-height:46px;-webkit-appearance:none;appearance:none;text-
   <label for="kin">API 金鑰</label>
   <input class="f" id="kin" type="password" placeholder="AIza..." autocomplete="off">
   <label for="kmodel">模型名稱（一般不用改）</label>
-  <input class="f" id="kmodel" placeholder="gemini-flash-latest" autocomplete="off">
+  <input class="f" id="kmodel" placeholder="gemini-3.6-flash" autocomplete="off">
   <div class="btns">
     <button class="btn" id="kclose" type="button">關閉</button>
     <button class="btn main" id="ksave" type="button">儲存</button>
@@ -420,7 +420,7 @@ $('#bgo').onclick=async function(){
   if(!t){$('#bmsg').textContent='請先把備份文字貼進上面的框。';return}
   if(await restoreText(t))$('#bt').value='';
 };
-var DEFMODEL='gemini-flash-latest';
+var DEFMODEL='gemini-3.6-flash';
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k)||'';if(v)localStorage.setItem(k,v);else localStorage.removeItem(k)}catch(e){return ''}}
 $('#ks').onclick=function(){$('#kin').value=ls('dg-gkey');$('#kmodel').value=ls('dg-gmodel');$('#kmsg').textContent='';$('#ksheet').classList.add('on')};
 $('#kclose').onclick=function(){$('#ksheet').classList.remove('on')};
@@ -436,49 +436,71 @@ $('#ai').onclick=async function(){
   var t0=Date.now(),phase='正在把照片送去辨識';
   tick=setInterval(function(){say(phase+'…（已等 '+Math.round((Date.now()-t0)/1000)+' 秒）')},1000);say(phase+'…');
   try{
-    var custom=ls('dg-gmodel'),models=custom?[custom]:[DEFMODEL,'gemini-3.5-flash','gemini-3.8-flash','gemini-2.5-flash','gemini-flash-lite-latest'],res=null,j={};
+    var custom=ls('dg-gmodel'),models=custom?[custom]:[DEFMODEL,'gemini-3.5-flash-lite','gemini-3.8-flash','gemini-flash-latest'],res=null,j={},lastErr=null;
     phase='正在壓縮照片';
     var small=await Promise.all(photos.slice(0,2).map(aiImage));
     phase='正在把照片送去辨識';
     var imgs=small.map(function(d){return {inline_data:{mime_type:'image/jpeg',data:d}}});
-    var think=true;
-    function mk(){return JSON.stringify({contents:[{parts:imgs.concat([
-      {text:'這是同一台小汽車模型（diecast）的 '+Math.min(photos.length,2)+' 張照片，可能是不同角度，也可能包含包裝與編號標籤，請綜合判讀。請辨識品牌與車款，只回傳 JSON，格式為 {"brand":"","name":"","scale":"","color":"","series":""}。brand 是模型廠牌（例如 Tomica、Hot Wheels、Tarmac Works），name 是真車的車廠與車款，scale 例如 1:64，color 是車身顏色，series 是系列名稱與商品編號（例如 Mini GT 的 MGT00xxx、Tomica 的 No.xx、Hot Wheels 的產品代碼）。編號只能照抄照片上實際看得清楚的文字，絕對不可憑記憶推測或編造；看不到就填空字串。其他欄位看不出來或不確定時也請填空字串，不要猜。'}])}],
-      generationConfig:think?{responseMimeType:'application/json',temperature:0.2,maxOutputTokens:400,thinkingConfig:{thinkingBudget:0}}:{responseMimeType:'application/json',temperature:0.2}});}
+    var thinkMode='minimal';
+    function mk(){
+      var cfg={
+        responseMimeType:'application/json',
+        responseSchema:{type:'OBJECT',properties:{brand:{type:'STRING'},name:{type:'STRING'},scale:{type:'STRING'},color:{type:'STRING'},series:{type:'STRING'}},required:['brand','name','scale','color','series']},
+        temperature:0.2,
+        maxOutputTokens:1024
+      };
+      if(thinkMode==='minimal')cfg.thinkingConfig={thinkingLevel:'MINIMAL'};
+      else if(thinkMode==='low')cfg.thinkingConfig={thinkingLevel:'LOW'};
+      return JSON.stringify({contents:[{parts:imgs.concat([
+        {text:'這是同一台小汽車模型（diecast）的 '+Math.min(photos.length,2)+' 張照片，可能是不同角度，也可能包含包裝與編號標籤，請綜合判讀。請辨識品牌與車款，只回傳 JSON，格式為 {"brand":"","name":"","scale":"","color":"","series":""}。brand 是模型廠牌（例如 Tomica、Hot Wheels、Tarmac Works），name 是真車的車廠與車款，scale 例如 1:64，color 是車身顏色，series 是系列名稱與商品編號（例如 Mini GT 的 MGT00xxx、Tomica 的 No.xx、Hot Wheels 的產品代碼）。編號只能照抄照片上實際看得清楚的文字，絕對不可憑記憶推測或編造；看不到就填空字串。其他欄位看不出來或不確定時也請填空字串，不要猜。'}])}],
+        generationConfig:cfg});
+    }
     var body=mk();
     var retry=[404,429,500,502,503,504];
     for(var pass=0;pass<2;pass++){
       for(var i=0;i<models.length;i++){
-        var ac=new AbortController(),to=setTimeout(function(){ac.abort()},15000);
+        var ac=new AbortController(),to=setTimeout(function(){ac.abort()},25000);
+        res=null;j={};
         try{
           res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(models[i])+':generateContent',{method:'POST',signal:ac.signal,headers:{'content-type':'application/json','x-goog-api-key':key},body:body});
           j=await res.json().catch(function(){return {}});
+        }catch(fe){
+          lastErr=fe;
+          continue;
         }finally{clearTimeout(to)}
-        if(res.status===400&&think&&/think/i.test((j&&j.error&&j.error.message)||'')){think=false;body=mk();i--;continue}
+        if(res.status===400&&thinkMode!=='none'&&/think|minimal/i.test((j&&j.error&&j.error.message)||'')){
+          thinkMode=(thinkMode==='minimal')?'low':'none';
+          body=mk();i--;continue;
+        }
+        if(res.ok){lastErr=null;break}
+        lastErr={status:res.status,msg:(j&&j.error&&j.error.message)||''};
         if(retry.indexOf(res.status)<0)break;
       }
-      if(res.ok||[429,500,502,503,504].indexOf(res.status)<0||pass===1)break;
+      if((res&&res.ok)||(lastErr&&lastErr.status&&[429,500,502,503,504].indexOf(lastErr.status)<0)||pass===1)break;
       phase='Google 伺服器忙碌，自動重試中';
       await new Promise(function(r){setTimeout(r,2000)});
     }
-    if(!res.ok)throw {status:res.status,msg:(j&&j.error&&j.error.message)||''};
+    if(!res||!res.ok)throw lastErr||{status:'network',msg:'無法連線'};
     var parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];
     var txt=parts.map(function(x){return x.text||''}).join('');
     var mm=txt.match(/\{[\s\S]*\}/);
     if(!mm)throw {status:'empty',msg:(j.promptFeedback&&j.promptFeedback.blockReason)||'沒有回傳內容'};
-    var r=JSON.parse(mm[0]),n=0;
+    var r;
+    try{r=JSON.parse(mm[0])}catch(pe){throw {status:'parse',msg:'回傳的 JSON 格式不完整'}}
+    var n=0;
     ['brand','name','scale','color','series'].forEach(function(k){if(typeof r[k]==='string'&&r[k].trim()&&!$('#'+k).value.trim()){$('#'+k).value=r[k].trim();n++}});
     clearInterval(tick);
     say(n?'已填入 '+n+' 個欄位（用了 '+Math.round((Date.now()-t0)/1000)+' 秒），辨識可能有誤，請確認後再儲存。':'沒有辨識出可填的資訊，請手動填寫，或換一張更清楚的照片。');
   }catch(e){
     clearInterval(tick);
     var st=e&&e.status,m=(e&&(e.msg||e.message))||'',d='（'+(st||(e&&e.name)||'錯誤')+(m?'：'+String(m).slice(0,100):'')+'）',t;
-    if(e&&e.name==='AbortError')t='等待超過 15 秒沒有回應，可能是 Google 太忙或免費額度已用完。';
+    if(e&&e.name==='AbortError')t='等待超過 25 秒沒有回應，可能是 Google 太忙或免費額度已用完。';
     else if(/API key/i.test(m))t='API 金鑰無效，請到「AI 辨識設定」重新貼上。'+d;
     else if(st===404)t='找不到可用的模型，請到「AI 辨識設定」填入模型名稱。'+d;
     else if(st===429)t='已超過免費額度或使用次數過多。'+d;
     else if(st===503)t='Google 伺服器目前太忙。'+d;
     else if(st===403)t='金鑰沒有權限使用，請確認 AI Studio 的設定。'+d;
+    else if(st==='parse')t='AI 回傳的格式不完整，請再試一次。'+d;
     else t=st?'辨識失敗'+d:'網路連線失敗，或被瀏覽器擋下。'+d;
     say(t+TIP);
   }finally{clearInterval(tick);btn.disabled=false;btn.textContent='AI 辨識'}
