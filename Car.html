@@ -8,6 +8,11 @@
 <meta name="theme-color" content="#141a35" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-title" content="小車庫">
 <title>小車庫</title>
+<meta name="description" content="用手機記錄小車收藏：拍照建檔、品牌與編號整理、購買成本統計。資料只存在你自己的手機。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="小車庫｜小車收藏紀錄">
+<meta property="og:description" content="用手機記錄小車收藏：拍照建檔、品牌與編號整理、購買成本統計。資料只存在你自己的手機。">
+<meta property="og:locale" content="zh_TW">
 <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap" rel="stylesheet">
 <style>
 :root{--paper:#f3ead8;--card:#fffaf0;--ink:#1b1a1f;--blue:#2638a6;--gold:#e3a72f;--red:#c8333f;--sub:#7a6e5c;--chip:#e9dec5;--sh:#1b1a1f;--onblue:#fffaf0;
@@ -105,6 +110,9 @@ label{display:block;font-size:13px;font-weight:700;color:var(--sub);margin:12px 
 .cost b{display:block;font:400 38px/1.2 var(--hand);color:var(--red);word-break:break-all}
 .cost small{display:block;font-size:13px;color:var(--sub);margin-top:2px}
 input[type=date].f{min-height:46px;-webkit-appearance:none;appearance:none;text-align:left}
+.help h3{margin:14px 0 3px;font-size:15px;font-weight:900;color:var(--red)}
+.help h3::before{content:"★ ";color:var(--gold)}
+.help p{margin:0;font-size:15px;line-height:1.55}
 </style>
 </head>
 <body>
@@ -120,7 +128,7 @@ input[type=date].f{min-height:46px;-webkit-appearance:none;appearance:none;text-
   <div class="grid" id="grid"></div>
   <div class="list" id="tbl" style="display:none"></div>
   <div id="stats" style="display:none"></div>
-  <div class="foot"><button class="link" id="bk">備份與還原</button> &nbsp;·&nbsp; <button class="link" id="ks">AI 辨識設定</button></div>
+  <div class="foot"><button class="link" id="bk">備份與還原</button> &nbsp;·&nbsp; <button class="link" id="ks">AI 辨識設定</button> &nbsp;·&nbsp; <button class="link" id="hl">使用說明</button></div>
 </div>
 <button class="fab" id="add">＋ 新增小車</button>
 
@@ -195,6 +203,23 @@ input[type=date].f{min-height:46px;-webkit-appearance:none;appearance:none;text-
     <button class="btn main" id="ksave" type="button">儲存</button>
   </div>
   <div class="msg" id="kmsg"></div>
+</div></div>
+
+<div class="sheet" id="hsheet"><div class="panel">
+  <h2>使用說明</h2>
+  <div class="help">
+    <h3>開始建檔</h3>
+    <p>按右下角「新增小車」，拍照或從相簿選照片（可放多張，第一張是封面），填寫品牌、編號等資料後儲存。</p>
+    <h3>加入主畫面（iPhone）</h3>
+    <p>用 Safari 開啟本頁，點「分享」→「加入主畫面」，之後從主畫面的圖示開啟，像 App 一樣使用。</p>
+    <h3>資料存在哪裡</h3>
+    <p>所有資料只存在你自己的手機瀏覽器裡，不會上傳，別人也看不到。換手機、清除瀏覽器資料或用私密瀏覽，資料會消失。請定期到底部的「備份與還原」，按「匯出備份檔」存到「檔案」App。</p>
+    <h3>自動辨識（選用）</h3>
+    <p>「OCR 讀文字」不用設定，適合讀包裝上的品牌與編號。「AI 辨識」需要你自己的 Google Gemini 金鑰（到 aistudio.google.com 免費申請），在底部「AI 辨識設定」貼上。使用時照片會傳給 Google，結果可能有誤，請確認後再儲存。</p>
+    <h3>統計</h3>
+    <p>「統計」分頁會顯示各品牌、各比例的台數，以及購買總成本（有填購入價格的車才會計算）。</p>
+  </div>
+  <div class="btns"><button class="btn main" id="hclose" type="button">知道了</button></div>
 </div></div>
 
 <script>
@@ -347,6 +372,10 @@ $('#stats').onclick=function(e){
   if(b){brandF=b.dataset.sb;$('#q').value='';view='cards';render();window.scrollTo(0,0)}
   else if(c){brandF='全部';$('#q').value=c.dataset.ss;view='cards';render();window.scrollTo(0,0)}
 };
+function showHelp(){$('#hsheet').classList.add('on')}
+$('#hl').onclick=showHelp;
+$('#hclose').onclick=function(){$('#hsheet').classList.remove('on')};
+$('#hsheet').onclick=function(e){if(e.target===$('#hsheet'))$('#hsheet').classList.remove('on')};
 $('#dsheet').onclick=function(e){if(e.target===$('#dsheet'))$('#dsheet').classList.remove('on')};
 $('#sheet').onclick=function(e){if(e.target===$('#sheet'))closeForm()};
 $('#bk').onclick=function(){$('#bmsg').textContent='';$('#bsheet').classList.add('on')};
@@ -536,6 +565,7 @@ $('#ocr').onclick=async function(){
 };
 (async function(){
   db=await openDB();cars=await loadAll();render();
+  if(!cars.length&&!ls('dg-seen')){ls('dg-seen','1');showHelp()}
   if(!db){$('#count').textContent='此瀏覽器無法儲存資料，關閉頁面後內容會消失。'}
 })();
 </script>
