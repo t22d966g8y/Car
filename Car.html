@@ -119,6 +119,14 @@ label{font-size:13px;font-weight:500;margin:14px 0 6px}
 .dl{font-size:17px;gap:12px 12px}
 .link{color:var(--accent);text-decoration:none;font-size:15px}
 .foot{margin-top:40px}
+.pic.strip{aspect-ratio:auto;display:flex;gap:10px;overflow-x:auto;background:none;border-radius:0;scroll-snap-type:x mandatory;place-items:unset}
+.th{position:relative;flex:none;width:80%;aspect-ratio:4/3;border-radius:16px;overflow:hidden;scroll-snap-align:start;background:var(--chip)}
+.th em{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.55);color:#fff;font-style:normal;font-size:12px;padding:3px 9px;border-radius:99px}
+.th .mk{position:absolute;left:8px;bottom:8px;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:12px;padding:6px 11px;border-radius:99px;cursor:pointer}
+.th .rm{position:absolute;right:8px;top:8px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:20px;line-height:1;cursor:pointer}
+.dth{display:flex;gap:8px;overflow-x:auto;margin-top:8px}
+.dth img{flex:none;width:64px;height:64px;object-fit:cover;border-radius:10px;cursor:pointer;opacity:.65}
+.dth img.on{opacity:1;outline:2px solid var(--accent);outline-offset:1px}
 </style>
 </head>
 <body>
@@ -149,7 +157,7 @@ label{font-size:13px;font-weight:500;margin:14px 0 6px}
   <div class="btns"><button class="btn main" id="ai" type="button">用 AI 辨識品牌與車款</button></div>
   <div class="msg" id="aimsg"></div>
   <input type="file" id="fcam" accept="image/*" capture="environment" hidden>
-  <input type="file" id="fup" accept="image/*" hidden>
+  <input type="file" id="fup" accept="image/*" multiple hidden>
   <label for="brand">品牌</label>
   <input class="f" id="brand" list="bl" placeholder="例如 Tomica、Hot Wheels、Tarmac Works">
   <datalist id="bl"></datalist>
@@ -200,7 +208,7 @@ label{font-size:13px;font-weight:500;margin:14px 0 6px}
 
 <script>
 var $=function(s){return document.querySelector(s)};
-var cars=[],db=null,cur=null,photo=null,brandF='全部';
+var cars=[],db=null,cur=null,photos=[],brandF='全部';
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function openDB(){return new Promise(function(res){try{var r=indexedDB.open('diecast-garage',1);r.onupgradeneeded=function(){r.result.createObjectStore('cars',{keyPath:'id'})};r.onsuccess=function(){res(r.result)};r.onerror=function(){res(null)}}catch(e){res(null)}})}
 function loadAll(){return new Promise(function(res){if(!db)return res([]);try{var r=db.transaction('cars').objectStore('cars').getAll();r.onsuccess=function(){res(r.result||[])};r.onerror=function(){res([])}}catch(e){res([])}})}
@@ -210,9 +218,9 @@ async function shrink(file){
   var src=null,w,h;
   if(window.createImageBitmap){try{src=await createImageBitmap(file,{imageOrientation:'from-image'});w=src.width;h=src.height}catch(e){src=null}}
   if(!src){src=await new Promise(function(res,rej){var img=new Image(),u=URL.createObjectURL(file);img.onload=function(){res(img)};img.onerror=function(){rej(new Error('load'))};img.src=u});w=src.naturalWidth;h=src.naturalHeight}
-  var s=Math.min(1,900/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*s));c.height=Math.max(1,Math.round(h*s));
+  var s=Math.min(1,800/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*s));c.height=Math.max(1,Math.round(h*s));
   c.getContext('2d').drawImage(src,0,0,c.width,c.height);
-  var d=c.toDataURL('image/jpeg',.78);
+  var d=c.toDataURL('image/jpeg',.72);
   if(!d||d.length<100)throw new Error('canvas');
   return d;
 }
@@ -267,18 +275,25 @@ function render(){
 
 function openDetail(c){
   if(!c)return;
+  var ph=c.photos&&c.photos.length?c.photos:(c.photo?[c.photo]:[]);
   var rows=[['品牌',c.brand],['車款',c.name],['比例',c.scale],['顏色',c.color],['系列／編號',c.series],['包裝',c.box?'有保留':'沒有'],['新增日期',fdate(c.id)],['備註',c.note]].filter(function(r){return r[1]});
-  $('#dpanel').innerHTML=(c.photo?'<img class="dpic" src="'+c.photo+'" alt="'+esc(c.name)+'">':'')+
+  $('#dpanel').innerHTML=(ph.length?'<img class="dpic" id="dmain" src="'+ph[0]+'" alt="'+esc(c.name)+'">':'')+(ph.length>1?'<div class="dth">'+ph.map(function(p,i){return '<img src="'+p+'" data-i="'+i+'" alt="照片 '+(i+1)+'"'+(i===0?' class="on"':'')+'>'}).join('')+'</div>':'')+
     '<dl class="dl">'+rows.map(function(r){return '<dt>'+r[0]+'</dt><dd>'+esc(r[1])+'</dd>'}).join('')+'</dl>'+
     '<div class="btns"><button class="btn" id="dclose" type="button">關閉</button><button class="btn main" id="dedit" type="button">編輯</button></div>';
+  var th=$('#dpanel .dth');if(th)th.onclick=function(e){var i=e.target.closest('img');if(!i)return;$('#dmain').src=ph[+i.dataset.i];Array.prototype.forEach.call(th.children,function(x){x.classList.toggle('on',x===i)})};
   $('#dsheet').classList.add('on');
   $('#dclose').onclick=function(){$('#dsheet').classList.remove('on')};
   $('#dedit').onclick=function(){$('#dsheet').classList.remove('on');openForm(c)};
 }
 
-function setPic(){$('#pic').innerHTML=photo?'<img src="'+photo+'" alt="預覽">':'尚未加入照片'}
+function setPic(){
+  var el=$('#pic');
+  if(!photos.length){el.className='pic';el.innerHTML='尚未加入照片';return}
+  el.className='pic strip';
+  el.innerHTML=photos.map(function(p,i){return '<div class="th"><img src="'+p+'" alt="照片 '+(i+1)+'">'+(i===0?'<em>封面</em>':'<button type="button" class="mk" data-mk="'+i+'">設為封面</button>')+'<button type="button" class="rm" data-rm="'+i+'" aria-label="刪除這張照片">×</button></div>'}).join('');
+}
 function openForm(c){
-  cur=c||null;photo=c?c.photo||null:null;
+  cur=c||null;photos=c?(c.photos&&c.photos.length?c.photos.slice():(c.photo?[c.photo]:[])):[];
   $('#ttl').textContent=c?'編輯小車':'新增小車';
   ['brand','name','scale','color','series','note'].forEach(function(k){$('#'+k).value=c?(c[k]||''):''});
   $('#box').checked=!!(c&&c.box);$('#del').style.display=c?'':'none';$('#msg').textContent='';$('#aimsg').textContent='';
@@ -286,15 +301,24 @@ function openForm(c){
 }
 function closeForm(){$('#sheet').classList.remove('on')}
 async function pick(e){
-  var inp=e.target,f=inp.files&&inp.files[0];
-  if(!f)return;
-  $('#msg').textContent='照片處理中…';
-  try{photo=await shrink(f);setPic();$('#msg').textContent=''}
-  catch(x){$('#msg').textContent='這張照片無法讀取，請換一張或改用「從相簿選」。'}
-  finally{try{inp.value=''}catch(z){}}
+  var inp=e.target,fs=Array.prototype.slice.call(inp.files||[]);
+  if(!fs.length)return;
+  var msg=$('#msg'),bad=0,full=false;
+  msg.textContent='照片處理中…';
+  for(var i=0;i<fs.length;i++){
+    if(photos.length>=8){full=true;break}
+    try{photos.push(await shrink(fs[i]));setPic()}catch(x){bad++}
+  }
+  msg.textContent=full?'最多放 8 張照片。':bad?'有 '+bad+' 張照片無法讀取，請換一張或改用「從相簿選」。':'';
+  try{inp.value=''}catch(z){}
 }
+$('#pic').onclick=function(e){
+  var r=e.target.closest('[data-rm]'),m=e.target.closest('[data-mk]');
+  if(r){photos.splice(+r.dataset.rm,1);setPic()}
+  else if(m){var i=+m.dataset.mk,p=photos.splice(i,1)[0];photos.unshift(p);setPic();$('#pic').scrollLeft=0}
+};
 async function save(){
-  var c={id:cur?cur.id:Date.now(),photo:photo,box:$('#box').checked};
+  var c={id:cur?cur.id:Date.now(),photo:photos[0]||null,photos:photos.slice(),box:$('#box').checked};
   ['brand','name','scale','color','series','note'].forEach(function(k){c[k]=$('#'+k).value.trim()});
   if(!c.name&&!c.brand&&!c.photo){$('#msg').textContent='請至少填寫品牌、車款，或加入一張照片。';return}
   await dbPut(c);
@@ -351,20 +375,26 @@ $('#ksave').onclick=function(){var k=$('#kin').value.trim();ls('dg-gkey',k);ls('
 $('#ai').onclick=async function(){
   var out=$('#aimsg'),btn=$('#ai');
   function say(t){out.textContent=t;try{out.scrollIntoView({block:'nearest'})}catch(e){}}
-  if(!photo){say('請先拍照或選一張照片。');return}
+  if(!photos.length){say('請先拍照或選一張照片。');return}
   var key=ls('dg-gkey');
   if(!key){say('尚未設定 API 金鑰，請先貼上金鑰。');$('#kmsg').textContent='請先貼上 API 金鑰才能使用 AI 辨識。';$('#kin').value='';$('#kmodel').value=ls('dg-gmodel');$('#ksheet').classList.add('on');return}
   btn.disabled=true;btn.textContent='辨識中…';say('正在把照片送去辨識，約需數秒…');
   try{
     var custom=ls('dg-gmodel'),models=custom?[custom]:[DEFMODEL,'gemini-3.5-flash','gemini-3.8-flash','gemini-2.5-flash'],res=null,j={};
-    var body=JSON.stringify({contents:[{parts:[
-      {inline_data:{mime_type:'image/jpeg',data:photo.split(',')[1]}},
-      {text:'這是一張小汽車模型（diecast）的照片。請辨識品牌與車款，只回傳 JSON，格式為 {"brand":"","name":"","scale":"","color":"","series":""}。brand 是模型廠牌（例如 Tomica、Hot Wheels、Tarmac Works），name 是真車的車廠與車款，scale 例如 1:64，color 是車身顏色，series 是系列或編號。看不出來或不確定的欄位請填空字串，不要猜。'}]}],
+    var imgs=photos.slice(0,4).map(function(p){return {inline_data:{mime_type:'image/jpeg',data:p.split(',')[1]}}});
+    var body=JSON.stringify({contents:[{parts:imgs.concat([
+      {text:'這是同一台小汽車模型（diecast）的 '+Math.min(photos.length,4)+' 張照片，可能是不同角度，也可能包含包裝與編號標籤，請綜合判讀。請辨識品牌與車款，只回傳 JSON，格式為 {"brand":"","name":"","scale":"","color":"","series":""}。brand 是模型廠牌（例如 Tomica、Hot Wheels、Tarmac Works），name 是真車的車廠與車款，scale 例如 1:64，color 是車身顏色，series 是系列名稱與商品編號（例如 Mini GT 的 MGT00xxx、Tomica 的 No.xx、Hot Wheels 的產品代碼）。編號只能照抄照片上實際看得清楚的文字，絕對不可憑記憶推測或編造；看不到就填空字串。其他欄位看不出來或不確定時也請填空字串，不要猜。'}])}],
       generationConfig:{responseMimeType:'application/json',temperature:0.2}});
-    for(var i=0;i<models.length;i++){
-      res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(models[i])+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},body:body});
-      j=await res.json().catch(function(){return {}});
-      if(res.status!==404)break;
+    var retry=[404,429,500,502,503,504];
+    for(var pass=0;pass<3;pass++){
+      for(var i=0;i<models.length;i++){
+        res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(models[i])+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},body:body});
+        j=await res.json().catch(function(){return {}});
+        if(retry.indexOf(res.status)<0)break;
+      }
+      if(res.ok||[429,500,502,503,504].indexOf(res.status)<0||pass===2)break;
+      say('Google 伺服器目前忙碌，正在自動重試（第 '+(pass+1)+' 次）…');
+      await new Promise(function(r){setTimeout(r,2500*(pass+1))});
     }
     if(!res.ok)throw {status:res.status,msg:(j&&j.error&&j.error.message)||''};
     var parts=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[];
@@ -377,7 +407,7 @@ $('#ai').onclick=async function(){
   }catch(e){
     var st=e&&e.status,m=(e&&(e.msg||e.message))||'';
     var d='（'+(st||'錯誤')+(m?'：'+String(m).slice(0,120):'')+'）';
-    say(/API key/i.test(m)?'API 金鑰無效，請到「AI 辨識設定」重新貼上。'+d:st===404?'找不到可用的模型，請到「AI 辨識設定」填入模型名稱。'+d:st===429?'已超過免費額度或使用次數過多，請稍後再試。'+d:st===403?'金鑰沒有權限使用，請確認 AI Studio 的設定。'+d:(st?'辨識失敗'+d:'網路連線失敗，或被瀏覽器擋下。'+d));
+    say(/API key/i.test(m)?'API 金鑰無效，請到「AI 辨識設定」重新貼上。'+d:st===404?'找不到可用的模型，請到「AI 辨識設定」填入模型名稱。'+d:st===429?'已超過免費額度或使用次數過多，請稍後再試。'+d:st===503?'Google 伺服器目前太忙，已自動重試仍失敗，請過幾分鐘再按一次。'+d:st===403?'金鑰沒有權限使用，請確認 AI Studio 的設定。'+d:(st?'辨識失敗'+d:'網路連線失敗，或被瀏覽器擋下。'+d));
   }finally{btn.disabled=false;btn.textContent='用 AI 辨識品牌與車款'}
 };
 (async function(){
