@@ -1,6 +1,6 @@
 # 小車庫
 
-用手機記錄小車（diecast）收藏的網頁小工具。拍照建檔、整理品牌與編號、統計購買成本，不需要註冊帳號。
+用手機記錄小車收藏的網頁小工具。拍照建檔、整理品牌與編號、統計購買成本，不需要註冊帳號。
 
 ## 功能
 
@@ -13,7 +13,7 @@
 
 ## 如何使用
 
-1. 用手機瀏覽器開啟：`https://你的帳號.github.io/你的專案名稱/`
+1. 用手機瀏覽器開啟：(https://t22d966g8y.github.io/Car/Car.html)
 2. iPhone：用 Safari 開啟，點「分享」→「加入主畫面」，之後從主畫面圖示開啟。
 3. 點右下角「新增小車」開始建檔。
 
@@ -36,13 +36,3 @@
 - 金鑰只會存在你自己的瀏覽器，請不要把金鑰分享給別人，也不要寫進程式碼。
 - 使用 AI 辨識時，照片會傳送給 Google 處理，免費額度有上限，伺服器忙碌時可能較慢或失敗。
 - 辨識結果可能有誤，請確認後再儲存。
-
-## 自己架設
-
-1. 建立 GitHub repository，上傳 `index.html` 與本檔案。
-2. 到 Settings → Pages，Source 選 Deploy from a branch，分支選 `main`，資料夾選 `/ (root)`。
-3. 稍等幾分鐘，即可從 Pages 網址開啟。
-
-## 技術說明
-
-單一 `index.html`，純 HTML／CSS／JavaScript，沒有建置步驟。資料存放於瀏覽器的 IndexedDB。OCR 使用 [Tesseract.js](https://github.com/naptha/tesseract.js)，執行時從 CDN 載入。
