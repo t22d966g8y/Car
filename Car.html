@@ -197,8 +197,8 @@ body.lock{overflow:hidden}
 .toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:99px;font-weight:800;font-size:15px;box-shadow:3px 3px 0 var(--gold);display:none;max-width:90%}
 .toast.on{display:block}
 #sout{font-size:16px;line-height:1.6;min-height:220px;overflow:hidden;resize:none}
-.sheet{inset:auto 0 auto 0;top:var(--vvt,0px);height:var(--vvh,100%)}
-.panel{max-height:92%}
+/* 鍵盤彈出時：面板底色延伸到鍵盤後面（新版 iPhone 鍵盤是半透明的），內容往上推到鍵盤上方 */
+.panel{padding-bottom:calc(22px + env(safe-area-inset-bottom,0px) + var(--kb,0px))!important}
 </style>
 </head>
 <body>
@@ -657,7 +657,7 @@ $('#hsheet').onclick=function(e){if(e.target===$('#hsheet'))$('#hsheet').classLi
 $('#dsheet').onclick=function(e){if(e.target===$('#dsheet'))$('#dsheet').classList.remove('on')};
 $('#sheet').onclick=function(e){if(e.target===$('#sheet'))closeForm()};
 /* 鍵盤彈出時，讓面板貼齊實際看得到的範圍（iPhone 打字時畫面不會跑掉） */
-if(window.visualViewport){(function(){var vv=window.visualViewport,r=document.documentElement.style;function fit(){r.setProperty('--vvh',vv.height+'px');r.setProperty('--vvt',vv.offsetTop+'px')}vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);fit()})()}
+if(window.visualViewport){(function(){var vv=window.visualViewport,r=document.documentElement.style,last=-1;function fit(){var kb=Math.max(0,Math.round(window.innerHeight-vv.height));if(kb<60)kb=0;if(Math.abs(kb-last)<20)return;last=kb;r.setProperty('--kb',kb+'px')}vv.addEventListener('resize',fit);fit()})()}
 /* 開著面板時鎖住背景捲動 */
 var lockObs=new MutationObserver(function(){document.body.classList.toggle('lock',!!document.querySelector('.sheet.on'))});
 Array.prototype.forEach.call(document.querySelectorAll('.sheet'),function(s){lockObs.observe(s,{attributes:true,attributeFilter:['class']})});
@@ -738,7 +738,8 @@ function ls(k,v){try{if(v===undefined)return localStorage.getItem(k)||'';if(v)lo
 $('#ks').onclick=function(){$('#kin').value=ls('dg-gkey');$('#kmodel').value=ls('dg-gmodel');$('#kmsg').textContent='';$('#ksheet').classList.add('on')};
 $('#kclose').onclick=function(){$('#ksheet').classList.remove('on')};
 $('#ksave').onclick=function(){var k=$('#kin').value.trim();ls('dg-gkey',k);ls('dg-gmodel',$('#kmodel').value.trim());$('#kmsg').textContent=k?'已儲存。':'已清除金鑰。'};
-function say(t){var o=$('#aimsg');o.textContent=t;try{o.scrollIntoView({block:'nearest'})}catch(e){}}
+/* 只有在要求時才捲到訊息；使用者正在輸入時不移動畫面 */
+function say(t,go){var o=$('#aimsg');o.textContent=t;if(!go)return;var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;try{o.scrollIntoView({block:'nearest'})}catch(e){}}
 var TIP='　也可以直接手動填寫。';
 $('#ai').onclick=async function(){
   var btn=$('#ai'),tick=null,mySeq=formSeq,stale=function(){return mySeq!==formSeq};
@@ -814,7 +815,7 @@ $('#ai').onclick=async function(){
     ['brand','name','scale','color','series'].forEach(function(k){if(typeof r[k]==='string'&&r[k].trim()&&!$('#'+k).value.trim()){$('#'+k).value=r[k].trim();n++}});
     checkDup();
     clearInterval(tick);
-    say(n?'已填入 '+n+' 個欄位（用了 '+Math.round((Date.now()-t0)/1000)+' 秒），辨識可能有誤，請確認後再儲存。':'沒有辨識出可填的資訊，請手動填寫，或換一張更清楚的照片。');
+    say(n?'已填入 '+n+' 個欄位（用了 '+Math.round((Date.now()-t0)/1000)+' 秒），辨識可能有誤，請確認後再儲存。':'沒有辨識出可填的資訊，請手動填寫，或換一張更清楚的照片。',true);
   }catch(e){
     clearInterval(tick);
     if(stale())return;
@@ -828,7 +829,7 @@ $('#ai').onclick=async function(){
     else if(st===403)t='金鑰沒有權限使用，請確認 AI Studio 的設定。'+d;
     else if(st==='parse')t='AI 回傳的格式不完整，請再試一次。'+d;
     else t=st?'辨識失敗'+d:'網路連線失敗，或被瀏覽器擋下。'+d;
-    say(t+(st==='image'?'':TIP));
+    say(t+(st==='image'?'':TIP),true);
   }finally{clearInterval(tick);if(!stale()){btn.disabled=false;btn.textContent='AI 辨識'}}
 };
 
