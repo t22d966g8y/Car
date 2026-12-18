@@ -7,6 +7,11 @@
 <meta name="theme-color" content="#f3ead8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#141a35" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-title" content="小車庫">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="car-manifest.webmanifest">
+<link rel="apple-touch-icon" href="car-apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="car-icon-192.png">
 <title>小車庫</title>
 <meta name="description" content="用手機記錄小車收藏：拍照建檔、品牌與編號整理、購買成本統計。資料只存在你自己的手機。">
 <meta property="og:type" content="website">
@@ -40,6 +45,7 @@ input,select,textarea,button{font:inherit;color:inherit}
 .chip[aria-pressed="true"]{background:var(--blue);color:var(--onblue);box-shadow:2px 2px 0 var(--sh)}
 .tabs{display:flex;gap:8px;margin:0 0 18px}
 .tabs button{flex:1;border:2.5px solid var(--ink);background:var(--card);padding:8px;border-radius:12px 14px 11px 15px;cursor:pointer;font-weight:800;font-size:15px}
+.tabs button:disabled{opacity:.35;cursor:not-allowed}
 .tabs button[aria-pressed="true"]{background:var(--gold);color:#1b1a1f;box-shadow:3px 3px 0 var(--sh);transform:translate(-1px,-1px)}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px 14px}
 @media(min-width:560px){.grid{grid-template-columns:repeat(3,1fr)}}
@@ -116,8 +122,10 @@ input[type=date].f{min-height:46px;-webkit-appearance:none;appearance:none;text-
 .card{position:relative}
 .stamp{position:absolute;left:8px;top:8px;z-index:2;background:var(--red);color:#fff;font-style:normal;font-size:12px;font-weight:800;padding:3px 10px;border-radius:6px;border:2px solid var(--ink);transform:rotate(-6deg)}
 .is-sold img{filter:saturate(.35) brightness(.95)}
+.stamp.sale,.soldtag.sale{background:var(--gold);color:#1b1a1f}
+.soldtag.sale{text-align:center;line-height:1.25}
+.picking .li{padding-right:52px}
 .soldtag{flex:none;background:var(--red);color:#fff;font-size:12px;font-weight:800;padding:2px 9px;border-radius:6px;border:2px solid var(--ink)}
-#schips:empty{display:none}
 .big3.money{margin:-6px 0 8px}
 .big3.money b{font-size:20px;color:var(--ink);word-break:break-all}
 .big3.money b.pos{color:var(--blue)}.big3.money b.neg{color:var(--red)}
@@ -135,8 +143,8 @@ input[type=date].f{min-height:46px;-webkit-appearance:none;appearance:none;text-
 .menu button:active{background:var(--chip)}
 body.lock{overflow:hidden}
 .panel{overscroll-behavior:contain}
-.sortbar{display:flex;align-items:center;gap:8px;margin:0 0 14px;font-size:14px;color:var(--sub);font-weight:700}
-.sortbar select{border:2px solid var(--ink);background:var(--card);border-radius:10px;padding:5px 10px;font-size:14px;font-weight:700}
+.sortbar{display:flex;align-items:center;gap:8px;margin:14px 0 16px;font-size:14px;color:var(--sub);font-weight:700}
+.sortbar select{flex:1;min-width:0;max-width:220px;text-overflow:ellipsis;border:2px solid var(--ink);background:var(--card);border-radius:10px;padding:5px 6px 5px 8px;font-size:16px;font-weight:700}
 .sub2{font-size:12.5px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dup{font-size:13px;color:var(--red);font-weight:800;margin-top:6px}
 .dup:empty{display:none}
@@ -145,14 +153,45 @@ body.lock{overflow:hidden}
 .remind span{flex:1}
 .remind button{flex:none;border:2px solid var(--ink);background:var(--gold);color:#1b1a1f;border-radius:99px;padding:5px 12px;font-size:13px;font-weight:800;cursor:pointer}
 .remind button.x{background:none;color:var(--sub);border-color:transparent;padding:5px 6px}
+.sortbar select.on{background:var(--blue);color:var(--onblue)}
 .bk.w{grid-template-columns:92px 1fr 104px}
 .bk.w .c{font-size:14px}
+/* 出售：勾選模式 */
+.li{position:relative}
+.ckb{position:absolute;right:8px;top:8px;z-index:3;width:30px;height:30px;border-radius:50%;border:2.5px solid var(--ink);background:var(--card);color:var(--onblue);font-style:normal;font-weight:900;font-size:17px;line-height:25px;text-align:center}
+.li .ckb{top:50%;margin-top:-15px;right:12px}
+.picking .li .chev{visibility:hidden}
+.picked{box-shadow:0 0 0 4px var(--gold),4px 4px 0 4px var(--sh)!important}
+.picked .ckb{background:var(--blue)}
+.nopick{opacity:.4;cursor:not-allowed}
+.selbar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:none;justify-content:center;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px));background:var(--paper);border-top:3px solid var(--ink)}
+.selbar.on{display:flex}
+.selbar>div{display:flex;align-items:center;gap:10px;width:100%;max-width:720px}
+.selbar span{flex:1;font-weight:900;color:var(--blue)}
+.selbar .btn{flex:none;margin:0;padding:9px 16px}
+.spc{display:flex;flex-direction:column;gap:6px}
+.spc select.f{padding:6px 8px;font-size:16px}
+.srow{display:grid;grid-template-columns:56px 1fr 112px;gap:10px;align-items:center;padding:9px 0;border-bottom:2px dashed var(--chip)}
+.srow img,.srow .ph3{width:56px;height:42px;object-fit:cover;border-radius:8px;border:2px solid var(--ink);background:var(--chip)}
+.srow .lab{padding:0}
+.srow .f{padding:8px 10px}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;border:2.5px solid var(--ink);background:var(--card);padding:8px;border-radius:11px 13px 10px 14px;font-weight:800;font-size:15px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--gold);color:#1b1a1f;box-shadow:2px 2px 0 var(--sh)}
+.more{margin-top:14px;border:2px dashed var(--chip);border-radius:12px;padding:8px 12px}
+.more summary{cursor:pointer;font-size:14px;font-weight:800;color:var(--sub)}
+.toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:99px;font-weight:800;font-size:15px;box-shadow:3px 3px 0 var(--gold);display:none;max-width:90%}
+.toast.on{display:block}
+#sout{font-size:16px;line-height:1.6;min-height:220px;overflow:hidden;resize:none}
+.sheet{inset:auto 0 auto 0;top:var(--vvt,0px);height:var(--vvh,100%)}
+.panel{max-height:92%}
 </style>
 </head>
 <body>
 <div class="wrap">
   <button class="mb" id="mb" type="button" aria-label="選單" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <div class="menu" id="menu" hidden>
+    <button id="sl" type="button">出售文案</button>
     <button id="bk" type="button">備份與還原</button>
     <button id="ks" type="button">AI 辨識設定</button>
     <button id="hl" type="button">使用說明</button>
@@ -163,16 +202,14 @@ body.lock{overflow:hidden}
   <div class="remind" id="remind"></div>
   <div class="tabs" id="tabs"><button data-v="cards" aria-pressed="true">卡片</button><button data-v="table" aria-pressed="false">列表</button><button data-v="stats" aria-pressed="false">統計</button></div>
   <div id="tools">
-    <input class="search" id="q" type="search" placeholder="搜尋品牌、車款、顏色">
-    <div class="chips" id="chips"></div>
-    <div class="chips" id="schips"></div>
-    <div class="sortbar"><span>排序</span><select id="sort" aria-label="排序方式">
+    <input class="search" id="q" type="search" placeholder="搜尋品牌、車款、編號、通路、備註">
+    <div class="sortbar"><select id="sort" aria-label="排序方式">
       <option value="id">最新加入</option>
-      <option value="date">購買日期（新→舊）</option>
-      <option value="priceD">購入價格（高→低）</option>
-      <option value="priceA">購入價格（低→高）</option>
-      <option value="brand">品牌 A→Z</option>
-    </select></div>
+      <option value="date">購買日期</option>
+      <option value="priceD">高價優先</option>
+      <option value="priceA">低價優先</option>
+      <option value="brand">品牌排序</option>
+    </select><select id="bsel" aria-label="篩選品牌"></select><select id="ssel" aria-label="篩選狀態"><option value="all">全部狀態</option><option value="held">持有中</option><option value="sale">出售中</option><option value="sold">已賣出</option></select></div>
   </div>
   <div class="grid" id="grid"></div>
   <div class="list" id="tbl" style="display:none"></div>
@@ -180,6 +217,39 @@ body.lock{overflow:hidden}
   
 </div>
 <button class="fab" id="add">＋ 新增小車</button>
+<div class="toast" id="toast" role="status"></div>
+<div class="selbar" id="selbar"><div>
+  <span id="selcnt">點選要出售的車</span>
+  <button class="btn" id="selx" type="button">取消</button>
+  <button class="btn main" id="selgo" type="button">產生文案</button>
+</div></div>
+
+<div class="sheet" id="ssheet"><div class="panel">
+  <h2>出售文案</h2>
+  <div id="slist"></div>
+  <label>運費（按一下全部套用，也可以在每台下面個別選）</label>
+  <div class="seg" id="sship"><button type="button" data-v="">不標示</button><button type="button" data-v="含運">含運</button><button type="button" data-v="不含運">不含運</button></div>
+  <label class="ck"><input type="checkbox" id="ssum" checked>顯示合計（每台都有填售價時）</label>
+  <details class="more"><summary>交易方式與結尾</summary>
+    <label for="strade">交易方式</label>
+    <input class="f" id="strade" placeholder="例如 面交／7-11 賣貨便">
+    <label for="send">結尾</label>
+    <input class="f" id="send" placeholder="例如 有興趣歡迎私訊">
+  </details>
+  <label for="sout">文案（可以直接修改）</label>
+  <textarea class="f" id="sout" rows="10"></textarea>
+  <div class="btns">
+    <button class="btn" id="sclose" type="button">關閉</button>
+    <button class="btn" id="sshare" type="button">分享照片</button>
+    <button class="btn main" id="scopy" type="button">複製文案</button>
+  </div>
+  <div class="msg" id="smsg"></div>
+  <div class="sellbox">
+    <div class="sec2">發文之後</div>
+    <div class="btns"><button class="btn" id="smark" type="button">把這幾台標記為出售中</button></div>
+    <p class="note" style="margin:8px 0 0">會記下開價和運費設定。之後在狀態選「出售中」就能快速找到；賣掉時打開那台車按「已賣出」。</p>
+  </div>
+</div></div>
 
 <div class="sheet" id="dsheet"><div class="panel" id="dpanel"></div></div>
 
@@ -214,7 +284,12 @@ body.lock{overflow:hidden}
   <input class="f" id="channel" list="chl" placeholder="例如 Yahoo 拍賣、蝦皮、實體店">
   <datalist id="chl"></datalist>
   <div class="sellbox">
-    <div class="sec2">賣出資訊（已賣出才填）</div>
+    <div class="sec2">出售</div>
+    <div class="row">
+      <div><label class="ck" style="margin-top:36px"><input type="checkbox" id="forSale">出售中</label></div>
+      <div><label for="askPrice">開價</label><input class="f" id="askPrice" type="number" inputmode="decimal" min="0" step="any" placeholder="選填"></div>
+    </div>
+    <div class="sec2" style="margin-top:16px">賣出資訊（已賣出才填）</div>
     <div class="row">
       <div><label for="soldDate">賣出日期</label><input class="f" id="soldDate" type="date"></div>
       <div><label for="soldPrice">賣出價格</label><input class="f" id="soldPrice" type="number" inputmode="decimal" min="0" step="any" placeholder="例如 450"></div>
@@ -276,6 +351,8 @@ body.lock{overflow:hidden}
     <p>「AI 辨識」需要你自己的 Google Gemini 金鑰（到 aistudio.google.com 免費申請），在右上角選單的「AI 辨識設定」貼上。使用時照片會傳給 Google，結果可能有誤，請確認後再儲存。</p>
     <h3>統計</h3>
     <p>「統計」分頁會顯示持有中與已賣出的台數、各品牌與各比例的台數，以及購買總成本。車子賣掉後，在編輯頁填「賣出日期」和「賣出價格」，卡片會標示已賣出，統計頁會算出賣出收入、賣出損益與淨花費，也會列出每年花費。</p>
+    <h3>出售文案</h3>
+    <p>右上角選單選「出售文案」，點選要賣的車（已賣出的不能選），按「產生文案」。每台填上售價，文案會自動更新，按「複製文案」就能貼到社團或拍賣。「分享照片」會一次分享這幾台的封面照。每台售價下面可以選「含運／不含運」，上面的運費按鈕可以一次全部套用。交易方式和結尾收在下面，會記住，下次不用重打。發文後按「把這幾台標記為出售中」，之後在狀態選單選「出售中」就能快速找到它們。成交時打開那台車按「已賣出」，會帶入今天日期和開價，確認後儲存。不賣了的話，到編輯頁取消勾選「出售中」。</p>
     <h3>避免買重複</h3>
     <p>填「系列／編號」時，如果收藏裡已經有相同編號（或同品牌同車款），下方會用紅字提醒。</p>
     <h3>排序與匯出 Excel</h3>
@@ -304,9 +381,13 @@ async function shrink(file){
   return d;
 }
 
-var view='cards',statusF='all',sortK='id';
+var view='cards',statusF='all',sortK='id',selMode=false,sel={},askMap={};
 function isNum(x){return typeof x==='number'&&!isNaN(x)}
 function isSold(c){return !!c.soldDate||isNum(c.soldPrice)}
+function isListed(c){return !!c.forSale&&!isSold(c)}
+/* 掛賣天數：以上架日期算到今天 */
+function listDays(c){if(!isListed(c)||!c.listDate)return null;var p=c.listDate.split('-'),d=new Date(+p[0],+p[1]-1,+p[2]),n=new Date();n.setHours(0,0,0,0);return Math.max(0,Math.round((n-d)/864e5))}
+function daysTxt(c){var d=listDays(c);return d?d+' 天':'今天'}
 function money0(n){return '$'+Number(n).toLocaleString('en-US',{maximumFractionDigits:2})}
 function signed(n){return (n>0?'+':n<0?'−':'')+money0(Math.abs(n))}
 function money(n){return 'NT$ '+Number(n).toLocaleString('en-US',{maximumFractionDigits:2})}
@@ -316,7 +397,8 @@ function bars(k,attr){var rows=countBy(k),mx=rows.length?rows[0][1]:1;return row
 function render(){
   var brands=[];cars.forEach(function(c){if(c.brand&&brands.indexOf(c.brand)<0)brands.push(c.brand)});brands.sort();
   if(brandF!=='全部'&&brands.indexOf(brandF)<0)brandF='全部';
-  $('#chips').innerHTML=['全部'].concat(brands).map(function(b){return '<button class="chip" data-b="'+esc(b)+'" aria-pressed="'+(b===brandF)+'">'+esc(b)+'</button>'}).join('');
+  $('#bsel').innerHTML=['全部'].concat(brands).map(function(b){return '<option value="'+esc(b)+'">'+(b==='全部'?'全部品牌':esc(b))+'</option>'}).join('');$('#bsel').value=brandF;
+  $('#bsel').classList.toggle('on',brandF!=='全部');
   $('#bl').innerHTML=brands.map(function(b){return '<option value="'+esc(b)+'">'}).join('');
   var chs=[];cars.forEach(function(c){if(c.channel&&chs.indexOf(c.channel)<0)chs.push(c.channel)});
   $('#chl').innerHTML=chs.map(function(b){return '<option value="'+esc(b)+'">'}).join('');
@@ -325,16 +407,20 @@ function render(){
     if(brandF!=='全部'&&c.brand!==brandF)return false;
     if(statusF==='held'&&isSold(c))return false;
     if(statusF==='sold'&&!isSold(c))return false;
+    if(statusF==='sale'&&!isListed(c))return false;
     if(!q)return true;
     return [c.brand,c.name,c.color,c.series,c.note,c.scale,c.channel].join(' ').toLowerCase().indexOf(q)>=0;
   });
   var soldN=cars.filter(isSold).length,heldN=cars.length-soldN,boxed=cars.filter(function(c){return c.box&&!isSold(c)}).length;
-  if(!soldN)statusF='all';
-  $('#schips').innerHTML=soldN?[['all','全部'],['held','持有中'],['sold','已賣出']].map(function(x){return '<button class="chip" data-s="'+x[0]+'" aria-pressed="'+(x[0]===statusF)+'">'+x[1]+'</button>'}).join(''):'';
-  $('#count').textContent=cars.length?(soldN?('持有 '+heldN+' 台（'+boxed+' 台保留包裝），已賣出 '+soldN+' 台'):('共 '+cars.length+' 台，其中 '+boxed+' 台保留包裝')):'';
-  Array.prototype.forEach.call($('#tabs').children,function(b){b.setAttribute('aria-pressed',String(b.dataset.v===view))});
+  var saleN=cars.filter(isListed).length,saleT=saleN?'，出售中 '+saleN+' 台':'';
+  if(!soldN&&!saleN)statusF='all';
+  $('#ssel').style.display=(soldN||saleN)?'':'none';$('#ssel').value=statusF;$('#ssel').classList.toggle('on',statusF!=='all');
+  $('#count').textContent=cars.length?(soldN?('持有 '+heldN+' 台（'+boxed+' 台保留包裝）'+saleT+'，已賣出 '+soldN+' 台'):('共 '+cars.length+' 台，其中 '+boxed+' 台保留包裝'+saleT)):'';
+  Array.prototype.forEach.call($('#tabs').children,function(b){b.setAttribute('aria-pressed',String(b.dataset.v===view));b.disabled=selMode&&b.dataset.v!==view});
   $('#tools').style.display=view==='stats'?'none':'';
-  $('#add').style.display=view==='stats'?'none':'';
+  $('#add').style.display=(view==='stats'||selMode)?'none':'';
+  $('#selbar').classList.toggle('on',selMode);document.body.classList.toggle('picking',selMode);
+  var nSel=selCars().length;$('#selcnt').textContent=nSel?'已選 '+nSel+' 台':'點選要出售的車';$('#selgo').disabled=!nSel;
   $('#grid').style.display=view==='cards'?'':'none';
   $('#tbl').style.display=view==='table'?'':'none';
   $('#stats').style.display=view==='stats'?'':'none';
@@ -347,20 +433,25 @@ function render(){
   renderRemind();
   if(view==='cards'){
     $('#grid').innerHTML=list.length?list.map(function(c){
-      return '<button class="card'+(isSold(c)?' is-sold':'')+'" data-id="'+c.id+'">'+(isSold(c)?'<em class="stamp">已賣出</em>':'')+(c.photo?'<img src="'+c.photo+'" alt="'+esc(c.name)+'" loading="lazy">':'<div class="ph">沒有照片</div>')+lab(c)+'</button>';
+      return '<button class="card'+(isSold(c)?' is-sold':'')+pickCls(c)+'" data-id="'+c.id+'">'+ckb(c)+(isSold(c)?'<em class="stamp">已賣出</em>':isListed(c)?'<em class="stamp sale">出售中'+(isNum(c.askPrice)?' '+money0(c.askPrice):'')+(listDays(c)!=null?' · '+daysTxt(c):'')+'</em>':'')+(c.photo?'<img src="'+c.photo+'" alt="'+esc(c.name)+'" loading="lazy">':'<div class="ph">沒有照片</div>')+lab(c)+'</button>';
     }).join(''):'<div style="grid-column:1/-1">'+emptyMsg+'</div>';
   }else if(view==='table'){
     $('#tbl').innerHTML=list.length?list.map(function(c){
-      return '<button class="li'+(isSold(c)?' is-sold':'')+'" data-id="'+c.id+'">'+(c.photo?'<img class="lt" src="'+c.photo+'" alt="" loading="lazy">':'<div class="lt ph2"></div>')+lab(c,true)+(isSold(c)?'<span class="soldtag">已賣出</span>':'')+'<i class="chev">›</i></button>';
+      return '<button class="li'+(isSold(c)?' is-sold':'')+pickCls(c)+'" data-id="'+c.id+'">'+ckb(c)+(c.photo?'<img class="lt" src="'+c.photo+'" alt="" loading="lazy">':'<div class="lt ph2"></div>')+lab(c,true)+(isSold(c)?'<span class="soldtag">已賣出</span>':isListed(c)?'<span class="soldtag sale">出售中'+(listDays(c)!=null?'<br>'+daysTxt(c):'')+'</span>':'')+'<i class="chev">›</i></button>';
     }).join(''):emptyMsg;
   }else{
     var hb=[];cars.forEach(function(c){if(!isSold(c)&&c.brand&&hb.indexOf(c.brand)<0)hb.push(c.brand)});
     $('#stats').innerHTML=cars.length?
-      '<div class="big3"><div><b>'+heldN+'</b><span>持有中</span></div><div><b>'+soldN+'</b><span>已賣出</span></div><div><b>'+hb.length+'</b><span>品牌數</span></div></div>'+moneyCards()+
+      '<div class="big3"><div><b>'+heldN+'</b><span>持有中</span></div><div><b>'+soldN+'</b><span>已賣出</span></div><div><b>'+hb.length+'</b><span>品牌數</span></div></div>'+moneyCards()+saleNote()+
       '<div class="sec">各品牌台數（持有中，點一下查看）</div>'+bars('brand','data-sb')+
       '<div class="sec">各比例台數（持有中，點一下查看）</div>'+bars('scale','data-ss')+
       spendBars('每年花費（依購買日期）',function(c){return c.date?c.date.slice(0,4)+' 年':''},true):emptyMsg;
   }
+}
+function saleNote(){
+  var ls_=cars.filter(isListed);if(!ls_.length)return '';
+  var pr=ls_.filter(function(c){return isNum(c.askPrice)}),sum=pr.reduce(function(a,c){return a+c.askPrice},0),mx=Math.max.apply(null,ls_.map(function(c){return listDays(c)||0}));
+  return '<div class="cost" style="box-shadow:4px 4px 0 var(--sh)"><span>出售中</span><b>'+ls_.length+' 台</b><small>'+(pr.length?'開價合計 '+money(sum)+(pr.length<ls_.length?'（'+(ls_.length-pr.length)+' 台未填開價）':''):'都還沒填開價')+(mx?'；最久的已經掛 '+mx+' 天':'')+'</small></div>';
 }
 function sorter(k){
   var byId=function(a,b){return b.id-a.id};
@@ -406,14 +497,23 @@ function moneyCards(){
 function openDetail(c){
   if(!c)return;
   var ph=c.photos&&c.photos.length?c.photos:(c.photo?[c.photo]:[]);
-  var rows=[['品牌',c.brand],['車款',c.name],['比例',c.scale],['顏色',c.color],['系列／編號',c.series],['狀態',isSold(c)?'已賣出':''],['包裝',c.box?'有保留':'沒有'],['購買日期',c.date?c.date.replace(/-/g,'/'):''],['通路',c.channel],['購入價格',isNum(c.price)?money(c.price):''],['賣出日期',c.soldDate?c.soldDate.replace(/-/g,'/'):''],['賣出價格',isNum(c.soldPrice)?money(c.soldPrice):''],['損益',(isNum(c.price)&&isNum(c.soldPrice))?signed(c.soldPrice-c.price):''],['新增日期',fdate(c.id)],['備註',c.note]].filter(function(r){return r[1]});
+  var rows=[['品牌',c.brand],['車款',c.name],['比例',c.scale],['顏色',c.color],['系列／編號',c.series],['狀態',isSold(c)?'已賣出':isListed(c)?'出售中':''],['開價',isListed(c)&&isNum(c.askPrice)?money(c.askPrice)+(c.askShip?'（'+c.askShip+'）':''):''],['上架日期',isListed(c)&&c.listDate?c.listDate.replace(/-/g,'/')+'（'+(listDays(c)?'已掛 '+listDays(c)+' 天':'今天上架')+'）':''],['包裝',c.box?'有保留':'沒有'],['購買日期',c.date?c.date.replace(/-/g,'/'):''],['通路',c.channel],['購入價格',isNum(c.price)?money(c.price):''],['賣出日期',c.soldDate?c.soldDate.replace(/-/g,'/'):''],['賣出價格',isNum(c.soldPrice)?money(c.soldPrice):''],['損益',(isNum(c.price)&&isNum(c.soldPrice))?signed(c.soldPrice-c.price):''],['新增日期',fdate(c.id)],['備註',c.note]].filter(function(r){return r[1]});
   $('#dpanel').innerHTML=(ph.length?'<img class="dpic" id="dmain" src="'+ph[0]+'" alt="'+esc(c.name)+'">':'')+(ph.length>1?'<div class="dth">'+ph.map(function(p,i){return '<img src="'+p+'" data-i="'+i+'" alt="照片 '+(i+1)+'"'+(i===0?' class="on"':'')+'>'}).join('')+'</div>':'')+
     '<dl class="dl">'+rows.map(function(r){return '<dt>'+r[0]+'</dt><dd>'+esc(r[1])+'</dd>'}).join('')+'</dl>'+
-    '<div class="btns"><button class="btn" id="dclose" type="button">關閉</button><button class="btn main" id="dedit" type="button">編輯</button></div>';
+    (isListed(c)?'<div class="btns"><button class="btn main" id="dsold" type="button">已賣出</button></div>':'')+
+    '<div class="btns"><button class="btn" id="dclose" type="button">關閉</button><button class="btn'+(isListed(c)?'':' main')+'" id="dedit" type="button">編輯</button></div>';
   var th=$('#dpanel .dth');if(th)th.onclick=function(e){var i=e.target.closest('img');if(!i)return;$('#dmain').src=ph[+i.dataset.i];Array.prototype.forEach.call(th.children,function(x){x.classList.toggle('on',x===i)})};
   $('#dsheet').classList.add('on');$('#dpanel').scrollTop=0;
   $('#dclose').onclick=function(){$('#dsheet').classList.remove('on')};
   $('#dedit').onclick=function(){$('#dsheet').classList.remove('on');openForm(c)};
+  if(isListed(c)){
+    $('#dsold').onclick=function(){
+      $('#dsheet').classList.remove('on');openForm(c);
+      $('#soldDate').value=todayISO();if(isNum(c.askPrice))$('#soldPrice').value=c.askPrice;
+      $('#msg').textContent='已帶入今天日期'+(isNum(c.askPrice)?'和開價':'')+(c.askShip==='含運'?'（開價含運，實收可改成扣掉運費後的金額）':'')+'，確認後按「儲存」。';
+      try{$('#soldPrice').scrollIntoView({block:'center'})}catch(e){}
+    };
+  }
 }
 
 function setPic(){
@@ -430,13 +530,13 @@ function openForm(c){
   $('#price').value=(c&&typeof c.price==='number')?c.price:'';
   $('#soldPrice').value=(c&&typeof c.soldPrice==='number')?c.soldPrice:'';
   if(!c)$('#scale').value='1:64';
-  $('#box').checked=!!(c&&c.box);$('#del').style.display=c?'':'none';$('#msg').textContent='';$('#aimsg').textContent='';
+  $('#box').checked=!!(c&&c.box);$('#forSale').checked=!!(c&&isListed(c));$('#askPrice').value=(c&&isNum(c.askPrice))?c.askPrice:'';$('#del').style.display=c?'':'none';$('#msg').textContent='';$('#aimsg').textContent='';
   setPic();checkDup();formSnap=formState();$('#sheet').classList.add('on');
   $('#sheet .panel').scrollTop=0;$('#pic').scrollLeft=0;
 }
 var formSnap='';
-var FIELDS=['brand','name','scale','color','series','date','price','channel','soldDate','soldPrice','note'];
-function formState(){return JSON.stringify([FIELDS.map(function(k){return $('#'+k).value.trim()}),$('#box').checked,photos.map(function(p){return p.length+p.slice(-24)})])}
+var FIELDS=['brand','name','scale','color','series','date','price','channel','askPrice','soldDate','soldPrice','note'];
+function formState(){return JSON.stringify([FIELDS.map(function(k){return $('#'+k).value.trim()}),$('#box').checked,$('#forSale').checked,photos.map(function(p){return p.length+p.slice(-24)})])}
 function closeForm(force){
   if(force!==true&&$('#sheet').classList.contains('on')&&formState()!==formSnap&&!confirm('還沒儲存，確定要放棄這次的修改嗎？'))return;
   formSeq++;$('#sheet').classList.remove('on');
@@ -481,6 +581,8 @@ async function save(){
   ['brand','name','scale','color','series','date','channel','soldDate','note'].forEach(function(k){c[k]=$('#'+k).value.trim()});
   var pn=parseFloat($('#price').value);c.price=isNaN(pn)?null:Math.max(0,pn);
   var sn=parseFloat($('#soldPrice').value);c.soldPrice=isNaN(sn)?null:Math.max(0,sn);
+  var ap=parseFloat($('#askPrice').value);c.askPrice=isNaN(ap)?null:Math.max(0,ap);
+  c.forSale=$('#forSale').checked&&!isSold(c);c.askShip=(cur&&cur.askShip)||'';c.listDate=c.forSale?((cur&&cur.forSale&&cur.listDate)||todayISO()):'';
   if(c.date&&c.soldDate&&c.soldDate<c.date){$('#msg').textContent='賣出日期不能早於購買日期。';return}
   if(!c.name&&!c.brand&&!c.photo){$('#msg').textContent='請至少填寫品牌、車款，或加入一張照片。';return}
   var btn=$('#save');btn.disabled=true;
@@ -511,12 +613,17 @@ $('#remind').onclick=function(e){
 $('#cam').onclick=function(){$('#fcam').click()};$('#up').onclick=function(){$('#fup').click()};
 $('#fcam').onchange=pick;$('#fup').onchange=pick;
 $('#q').oninput=render;
-$('#chips').onclick=function(e){var b=e.target.closest('.chip');if(b){brandF=b.dataset.b;render()}};
+$('#bsel').onchange=function(){brandF=this.value;render()};
 function byId(el){var k=el.closest('[data-id]');return k?cars.find(function(x){return x.id===+k.dataset.id}):null}
-$('#grid').onclick=function(e){openDetail(byId(e.target))};
-$('#tbl').onclick=function(e){openDetail(byId(e.target))};
-$('#schips').onclick=function(e){var b=e.target.closest('button');if(b){statusF=b.dataset.s;render()}};
-$('#tabs').onclick=function(e){var b=e.target.closest('button');if(b){view=b.dataset.v;render()}};
+function cardClick(e){
+  var c=byId(e.target);if(!c)return;
+  if(selMode){if(isSold(c))return;if(sel[c.id])delete sel[c.id];else sel[c.id]=true;render();return}
+  openDetail(c);
+}
+$('#grid').onclick=cardClick;
+$('#tbl').onclick=cardClick;
+$('#ssel').onchange=function(){statusF=this.value;render()};
+$('#tabs').onclick=function(e){if(selMode)return;var b=e.target.closest('button');if(b){view=b.dataset.v;render()}};
 $('#stats').onclick=function(e){
   var b=e.target.closest('[data-sb]'),c=e.target.closest('[data-ss]');
   if(b){statusF='held';brandF=b.dataset.sb;$('#q').value='';view='cards';render();window.scrollTo(0,0)}
@@ -531,6 +638,8 @@ $('#hclose').onclick=function(){$('#hsheet').classList.remove('on')};
 $('#hsheet').onclick=function(e){if(e.target===$('#hsheet'))$('#hsheet').classList.remove('on')};
 $('#dsheet').onclick=function(e){if(e.target===$('#dsheet'))$('#dsheet').classList.remove('on')};
 $('#sheet').onclick=function(e){if(e.target===$('#sheet'))closeForm()};
+/* 鍵盤彈出時，讓面板貼齊實際看得到的範圍（iPhone 打字時畫面不會跑掉） */
+if(window.visualViewport){(function(){var vv=window.visualViewport,r=document.documentElement.style;function fit(){r.setProperty('--vvh',vv.height+'px');r.setProperty('--vvt',vv.offsetTop+'px')}vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);fit()})()}
 /* 開著面板時鎖住背景捲動 */
 var lockObs=new MutationObserver(function(){document.body.classList.toggle('lock',!!document.querySelector('.sheet.on'))});
 Array.prototype.forEach.call(document.querySelectorAll('.sheet'),function(s){lockObs.observe(s,{attributes:true,attributeFilter:['class']})});
@@ -539,7 +648,8 @@ document.addEventListener('keydown',function(e){
   if(e.key!=='Escape')return;
   if(!$('#menu').hidden){$('#menu').hidden=true;$('#mb').setAttribute('aria-expanded','false');return}
   if($('#sheet').classList.contains('on')){closeForm();return}
-  var on=document.querySelectorAll('.sheet.on');if(on.length)on[on.length-1].classList.remove('on');
+  var on=document.querySelectorAll('.sheet.on');if(on.length){on[on.length-1].classList.remove('on');return}
+  if(selMode)exitSel();
 });
 $('#bk').onclick=function(){$('#bmsg').textContent='';$('#bsheet').classList.add('on')};
 $('#bclose').onclick=function(){$('#bsheet').classList.remove('on')};
@@ -570,10 +680,10 @@ $('#bcsv').onclick=async function(){
     if(typeof v==='string'&&/^[=+@\t\r]/.test(v))v="'"+v; /* 避免被 Excel 當成公式 */
     return '"'+String(v).replace(/"/g,'""')+'"';
   };
-  var head=['品牌','車款','比例','顏色','系列／編號','購買日期','購入價格','通路','保留包裝','狀態','賣出日期','賣出價格','損益','備註','新增日期'];
+  var head=['品牌','車款','比例','顏色','系列／編號','購買日期','購入價格','通路','保留包裝','狀態','開價','賣出日期','賣出價格','損益','備註','新增日期'];
   var rows=cars.slice().sort(function(a,b){return a.id-b.id}).map(function(c){
     var both=isNum(c.price)&&isNum(c.soldPrice);
-    return [c.brand,c.name,c.scale,c.color,c.series,c.date,isNum(c.price)?c.price:'',c.channel,c.box?'有':'',isSold(c)?'已賣出':'持有中',c.soldDate,isNum(c.soldPrice)?c.soldPrice:'',both?c.soldPrice-c.price:'',c.note,fdate(c.id)];
+    return [c.brand,c.name,c.scale,c.color,c.series,c.date,isNum(c.price)?c.price:'',c.channel,c.box?'有':'',isSold(c)?'已賣出':isListed(c)?'出售中':'持有中',isListed(c)&&isNum(c.askPrice)?c.askPrice:'',c.soldDate,isNum(c.soldPrice)?c.soldPrice:'',both?c.soldPrice-c.price:'',c.note,fdate(c.id)];
   });
   var csv='\ufeff'+[head].concat(rows).map(function(r){return r.map(cell).join(',')}).join('\r\n');
   var name='小車庫清單-'+stamp()+'.csv';
@@ -711,6 +821,98 @@ async function aiImage(src){
   return c.toDataURL('image/jpeg',.7).split(',')[1];
 }
 function loadImg(src){return new Promise(function(res,rej){var i=new Image();i.onload=function(){res(i)};i.onerror=rej;i.src=src})}
+
+/* ---- 出售文案 ---- */
+function pickCls(c){return selMode?(isSold(c)?' nopick':(sel[c.id]?' picked':'')):''}
+function ckb(c){return selMode&&!isSold(c)?'<i class="ckb">'+(sel[c.id]?'✓':'')+'</i>':''}
+function selCars(){return cars.filter(function(c){return sel[c.id]&&!isSold(c)}).sort(sorter(sortK))}
+var selPrev=null;
+function exitSel(){selMode=false;sel={};if(selPrev){view=selPrev.view;statusF=selPrev.statusF;selPrev=null}render()}
+$('#sl').onclick=function(){if(!selMode)selPrev={view:view,statusF:statusF};selMode=true;sel={};view='table';statusF='held';render();window.scrollTo(0,0)};
+$('#selx').onclick=exitSel;
+function nt(n){return 'NT$ '+Number(n).toLocaleString('en-US',{maximumFractionDigits:2})}
+function buildSell(){
+  var tag=function(v){return v?'（'+v+'）':''},ships=[];
+  var items=selCars(),trade=$('#strade').value.trim(),end=$('#send').value.trim(),L=['【出售】小車 '+items.length+' 台',''],sum=0,allP=true;
+  items.forEach(function(c,i){
+    var p=askMap[c.id],title=[c.brand,c.name].filter(Boolean).join('｜')||'小車';
+    L.push((items.length>1?(i+1)+'. ':'')+title);
+    var info=[c.series?'編號 '+c.series:'',c.scale?'比例 '+c.scale:'',c.color||'',c.box?'有原盒':'無盒'].filter(Boolean).join('｜');
+    if(info)L.push('　'+info);
+    if(isNum(p)){L.push('　售價 '+nt(p)+tag(shipOf(c.id)));ships.push(shipOf(c.id));sum+=p}else{L.push('　售價：私訊詢問');allP=false}
+    L.push('');
+  });
+  if($('#ssum').checked&&items.length>1&&allP)L.push('合計 '+nt(sum)+(ships.every(function(v){return v===ships[0]})?tag(ships[0]):''),'');
+  if(trade)L.push('交易方式：'+trade);
+  if(end)L.push(end);
+  return L.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+}
+function growOut(){var t=$('#sout');t.style.height='auto';t.style.height=(t.scrollHeight+4)+'px'}
+var shipMap={};
+function shipOf(id){return id in shipMap?shipMap[id]:ls('dg-sship')}
+function refreshSell(){var vs=selCars().map(function(c){return shipOf(c.id)}),v=vs.length&&vs.every(function(x){return x===vs[0]})?vs[0]:null;Array.prototype.forEach.call($('#sship').children,function(b){b.setAttribute('aria-pressed',String(b.dataset.v===v))});$('#sout').value=buildSell();growOut()}
+$('#sship').onclick=function(e){var b=e.target.closest('button');if(!b)return;var v=b.dataset.v;ls('dg-sship',v);selCars().forEach(function(c){shipMap[c.id]=v});Array.prototype.forEach.call($('#slist').querySelectorAll('[data-ss]'),function(x){x.value=v});refreshSell()};
+var toastT=null;function toast(t){var el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(function(){el.classList.remove('on')},2600)}
+function todayISO(){var d=new Date(),p=function(n){return String(n).padStart(2,'0')};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+$('#smark').onclick=async function(){
+  var items=selCars();if(!items.length)return;
+  var today=todayISO(),btn=$('#smark');btn.disabled=true;
+  try{
+    for(var i=0;i<items.length;i++){
+      var c=items[i],p=askMap[c.id];
+      var nc=Object.assign({},c,{forSale:true,askPrice:isNum(p)?p:(isNum(c.askPrice)?c.askPrice:null),askShip:shipOf(c.id),listDate:(c.forSale&&c.listDate)||today});
+      await dbPut(nc);var k=cars.findIndex(function(x){return x.id===c.id});if(k>=0)cars[k]=nc;
+    }
+    $('#ssheet').classList.remove('on');exitSel();toast('已標記 '+items.length+' 台為出售中');
+  }finally{btn.disabled=false}
+};
+$('#sout').addEventListener('input',growOut);
+$('#selgo').onclick=function(){
+  var items=selCars();if(!items.length)return;
+  items.forEach(function(c){if(!(c.id in askMap)&&isNum(c.askPrice))askMap[c.id]=c.askPrice;if(!(c.id in shipMap)&&c.forSale&&typeof c.askShip==='string')shipMap[c.id]=c.askShip});
+  $('#slist').innerHTML=items.map(function(c){
+    var hint=isNum(c.price)?'購入 '+money0(c.price):'售價';
+    return '<div class="srow">'+(c.photo?'<img src="'+c.photo+'" alt="">':'<div class="ph3"></div>')+
+      '<span class="lab"><span class="br">'+esc(c.brand||'未填品牌')+'</span><span class="sub2">'+esc(c.series||c.name||'')+'</span></span>'+
+      '<span class="spc"><input class="f" type="number" inputmode="decimal" min="0" step="any" data-sp="'+c.id+'" placeholder="'+esc(hint)+'" value="'+(isNum(askMap[c.id])?askMap[c.id]:'')+'" aria-label="售價">'+
+      '<select class="f" data-ss="'+c.id+'" aria-label="運費">'+[['','不標示'],['含運','含運'],['不含運','不含運']].map(function(o){return '<option value="'+o[0]+'"'+(shipOf(c.id)===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></span></div>';
+  }).join('');
+  $('#strade').value=ls('dg-strade')||'面交／7-11 賣貨便';
+  $('#send').value=ls('dg-send')||'有興趣歡迎私訊';
+  $('#sshare').style.display=(navigator.canShare||window.File)?'':'none';
+  $('#smsg').textContent='';refreshSell();
+  $('#ssheet').classList.add('on');growOut();$('#ssheet .panel').scrollTop=0;
+};
+$('#slist').onchange=function(e){var t=e.target.closest('[data-ss]');if(!t)return;shipMap[t.dataset.ss]=t.value;refreshSell()};
+$('#slist').oninput=function(e){var t=e.target.closest('[data-sp]');if(!t)return;var v=parseFloat(t.value);if(isNaN(v))delete askMap[t.dataset.sp];else askMap[t.dataset.sp]=Math.max(0,v);refreshSell()};
+$('#strade').oninput=function(){ls('dg-strade',this.value.trim()||'');refreshSell()};
+$('#send').oninput=function(){ls('dg-send',this.value.trim()||'');refreshSell()};
+$('#ssum').onchange=refreshSell;
+$('#sclose').onclick=function(){$('#ssheet').classList.remove('on')};
+$('#ssheet').onclick=function(e){if(e.target===$('#ssheet'))$('#ssheet').classList.remove('on')};
+$('#scopy').onclick=async function(){
+  var t=$('#sout').value,ok=false;
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(t);ok=true}}catch(e){}
+  if(!ok){try{var ta=$('#sout');ta.focus();ta.select();ta.setSelectionRange(0,t.length);ok=document.execCommand('copy')}catch(e){}}
+  $('#smsg').textContent=ok?'已複製，可以直接貼上了。':'無法自動複製，請長按文案框選取後複製。';
+};
+$('#sshare').onclick=async function(){
+  var items=selCars().filter(function(c){return (c.photos&&c.photos[0])||c.photo}),msg=$('#smsg');
+  if(!items.length){msg.textContent='選的車都沒有照片。';return}
+  msg.textContent='準備照片中…';
+  try{
+    var files=await Promise.all(items.map(async function(c,i){
+      var src=(c.photos&&c.photos[0])||c.photo,b=await (await fetch(src)).blob();
+      var nm=String(i+1).padStart(2,'0')+'-'+[c.brand,c.series||c.name].filter(Boolean).join('-').replace(/[^\w\u4e00-\u9fff-]+/g,'_').slice(0,40)+'.jpg';
+      return new File([b],nm,{type:'image/jpeg'});
+    }));
+    if(navigator.canShare&&navigator.canShare({files:files})){
+      await navigator.share({files:files});msg.textContent='已開啟分享選單（可選「儲存影像」存到相簿）。';return;
+    }
+    files.forEach(function(f,i){setTimeout(function(){var a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},10000)},i*300)});
+    msg.textContent='已下載 '+files.length+' 張照片。';
+  }catch(e){msg.textContent=(e&&e.name==='AbortError')?'已取消分享。':'照片分享失敗，請再試一次。'}
+};
 /* 舊資料轉換：封面原本存整張大圖，改存小縮圖（原圖仍保留在 photos 裡） */
 async function migrateThumbs(){
   var changed=0;
@@ -729,6 +931,8 @@ async function migrateThumbs(){
   if(changed)render();
 }
 (async function(){
+  /* 離線快取：只管小車庫自己的頁面，GitHub 上其他工具不受影響 */
+  try{if('serviceWorker' in navigator&&window.isSecureContext&&location.protocol!=='file:')navigator.serviceWorker.register('car-sw.js',{scope:'./Car.html'}).catch(function(){})}catch(e){}
   sortK=ls('dg-sort')||'id';$('#sort').value=sortK;if(!$('#sort').value){sortK='id';$('#sort').value='id'}
   db=await openDB();cars=await loadAll();render();
   if(!cars.length&&!ls('dg-seen')){ls('dg-seen','1');showHelp()}
