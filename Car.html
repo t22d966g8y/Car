@@ -59,7 +59,7 @@ input,select,textarea,button{font:inherit;color:inherit}
 .lt{flex:none;width:76px;height:57px;object-fit:cover;border-radius:9px;border:2px solid var(--ink);background:var(--chip)}
 .chev{font-style:normal;font-size:26px;color:var(--red);font-weight:700;line-height:1}
 .empty{text-align:center;color:var(--sub);padding:56px 12px}
-.fab{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--blue);color:var(--onblue);border:2.5px solid var(--ink);border-radius:99px;padding:13px 24px;font-weight:900;font-size:17px;box-shadow:4px 4px 0 var(--gold),4px 4px 0 2.5px var(--ink);cursor:pointer}
+.fab{position:fixed;right:max(18px,calc(50% - 342px));bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--blue);color:var(--onblue);border:2.5px solid var(--ink);border-radius:99px;padding:13px 24px;font-weight:900;font-size:17px;box-shadow:4px 4px 0 var(--gold),4px 4px 0 2.5px var(--ink);cursor:pointer}
 .fab:active{transform:translate(2px,2px)}
 .foot{text-align:center;margin-top:34px}
 .link{background:none;border:0;color:var(--blue);cursor:pointer;font-size:14px;font-weight:700;text-decoration:underline;text-decoration-style:wavy;text-decoration-color:var(--gold);text-underline-offset:4px}
@@ -133,6 +133,20 @@ input[type=date].f{min-height:46px;-webkit-appearance:none;appearance:none;text-
 .menu button{border:0;background:none;text-align:left;padding:12px 14px;font-size:16px;font-weight:800;cursor:pointer;border-radius:10px;color:var(--ink)}
 .menu button+button{border-top:2px dashed var(--chip);border-radius:0 0 10px 10px}
 .menu button:active{background:var(--chip)}
+body.lock{overflow:hidden}
+.panel{overscroll-behavior:contain}
+.sortbar{display:flex;align-items:center;gap:8px;margin:0 0 14px;font-size:14px;color:var(--sub);font-weight:700}
+.sortbar select{border:2px solid var(--ink);background:var(--card);border-radius:10px;padding:5px 10px;font-size:14px;font-weight:700}
+.sub2{font-size:12.5px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dup{font-size:13px;color:var(--red);font-weight:800;margin-top:6px}
+.dup:empty{display:none}
+.remind{display:flex;align-items:center;gap:10px;margin:0 0 16px;padding:10px 12px;background:var(--card);border:2.5px dashed var(--red);border-radius:14px 16px 13px 17px;font-size:14px;font-weight:700}
+.remind:empty{display:none}
+.remind span{flex:1}
+.remind button{flex:none;border:2px solid var(--ink);background:var(--gold);color:#1b1a1f;border-radius:99px;padding:5px 12px;font-size:13px;font-weight:800;cursor:pointer}
+.remind button.x{background:none;color:var(--sub);border-color:transparent;padding:5px 6px}
+.bk.w{grid-template-columns:92px 1fr 104px}
+.bk.w .c{font-size:14px}
 </style>
 </head>
 <body>
@@ -146,11 +160,19 @@ input[type=date].f{min-height:46px;-webkit-appearance:none;appearance:none;text-
   <h1>小車庫</h1>
   <div class="under"></div>
   <p class="count" id="count"></p>
+  <div class="remind" id="remind"></div>
   <div class="tabs" id="tabs"><button data-v="cards" aria-pressed="true">卡片</button><button data-v="table" aria-pressed="false">列表</button><button data-v="stats" aria-pressed="false">統計</button></div>
   <div id="tools">
     <input class="search" id="q" type="search" placeholder="搜尋品牌、車款、顏色">
     <div class="chips" id="chips"></div>
     <div class="chips" id="schips"></div>
+    <div class="sortbar"><span>排序</span><select id="sort" aria-label="排序方式">
+      <option value="id">最新加入</option>
+      <option value="date">購買日期（新→舊）</option>
+      <option value="priceD">購入價格（高→低）</option>
+      <option value="priceA">購入價格（低→高）</option>
+      <option value="brand">品牌 A→Z</option>
+    </select></div>
   </div>
   <div class="grid" id="grid"></div>
   <div class="list" id="tbl" style="display:none"></div>
@@ -168,7 +190,7 @@ input[type=date].f{min-height:46px;-webkit-appearance:none;appearance:none;text-
     <button class="btn" id="cam" type="button">拍照</button>
     <button class="btn" id="up" type="button">從相簿選</button>
   </div>
-  <div class="btns"><button class="btn main" id="ai" type="button">AI 辨識</button><button class="btn" id="ocr" type="button">OCR 讀文字</button></div>
+  <div class="btns"><button class="btn main" id="ai" type="button">AI 辨識（自動填入品牌、車款、編號）</button></div>
   <div class="msg" id="aimsg"></div>
   <input type="file" id="fcam" accept="image/*" capture="environment" hidden>
   <input type="file" id="fup" accept="image/*" multiple hidden>
@@ -183,6 +205,7 @@ input[type=date].f{min-height:46px;-webkit-appearance:none;appearance:none;text-
   </div>
   <label for="series">系列／編號</label>
   <input class="f" id="series" placeholder="選填">
+  <div class="dup" id="dup"></div>
   <div class="row">
     <div><label for="date">購買日期</label><input class="f" id="date" type="date"></div>
     <div><label for="price">購入價格</label><input class="f" id="price" type="number" inputmode="decimal" min="0" step="any" placeholder="例如 370"></div>
@@ -215,6 +238,7 @@ input[type=date].f{min-height:46px;-webkit-appearance:none;appearance:none;text-
     <button class="btn main" id="bmake" type="button">匯出備份檔</button>
     <button class="btn" id="brest" type="button">匯入備份檔</button>
   </div>
+  <div class="btns"><button class="btn" id="bcsv" type="button">匯出 Excel 表（CSV）</button></div>
   <input type="file" id="bfile" accept=".json,application/json" hidden>
   <div style="text-align:center;margin-top:12px"><button class="link" id="bpaste" type="button">用貼上文字還原（舊版備份）</button></div>
   <div id="pbox" style="display:none;margin-top:8px">
@@ -247,11 +271,15 @@ input[type=date].f{min-height:46px;-webkit-appearance:none;appearance:none;text-
     <h3>加入主畫面（iPhone）</h3>
     <p>用 Safari 開啟本頁，點「分享」→「加入主畫面」，之後從主畫面的圖示開啟，像 App 一樣使用。</p>
     <h3>資料存在哪裡</h3>
-    <p>所有資料只存在你自己的手機瀏覽器裡，不會上傳，別人也看不到。換手機、清除瀏覽器資料或用私密瀏覽，資料會消失。請定期到底部的「備份與還原」，按「匯出備份檔」存到「檔案」App。</p>
+    <p>所有資料只存在你自己的手機瀏覽器裡，不會上傳，別人也看不到。換手機、清除瀏覽器資料或用私密瀏覽，資料會消失。請定期到右上角選單的「備份與還原」，按「匯出備份檔」存到「檔案」App。超過 30 天沒備份，首頁會出現提醒。</p>
     <h3>自動辨識（選用）</h3>
-    <p>「OCR 讀文字」不用設定，適合讀包裝上的品牌與編號。「AI 辨識」需要你自己的 Google Gemini 金鑰（到 aistudio.google.com 免費申請），在底部「AI 辨識設定」貼上。使用時照片會傳給 Google，結果可能有誤，請確認後再儲存。</p>
+    <p>「AI 辨識」需要你自己的 Google Gemini 金鑰（到 aistudio.google.com 免費申請），在右上角選單的「AI 辨識設定」貼上。使用時照片會傳給 Google，結果可能有誤，請確認後再儲存。</p>
     <h3>統計</h3>
-    <p>「統計」分頁會顯示持有中與已賣出的台數、各品牌與各比例的台數，以及購買總成本。車子賣掉後，在編輯頁填「賣出日期」和「賣出價格」，卡片會標示已賣出，統計頁會算出賣出收入、賣出損益與淨花費。</p>
+    <p>「統計」分頁會顯示持有中與已賣出的台數、各品牌與各比例的台數，以及購買總成本。車子賣掉後，在編輯頁填「賣出日期」和「賣出價格」，卡片會標示已賣出，統計頁會算出賣出收入、賣出損益與淨花費，也會列出每年花費。</p>
+    <h3>避免買重複</h3>
+    <p>填「系列／編號」時，如果收藏裡已經有相同編號（或同品牌同車款），下方會用紅字提醒。</p>
+    <h3>排序與匯出 Excel</h3>
+    <p>卡片和列表可以依加入時間、購買日期、價格或品牌排序。「備份與還原」裡的「匯出 Excel 表」會產生 CSV 檔，可直接用 Excel 開啟（不含照片，照片請用備份檔保存）。</p>
   </div>
   <div class="btns"><button class="btn main" id="hclose" type="button">知道了</button></div>
 </div></div>
@@ -269,14 +297,14 @@ async function shrink(file){
   var src=null,w,h;
   if(window.createImageBitmap){try{src=await createImageBitmap(file,{imageOrientation:'from-image'});w=src.width;h=src.height}catch(e){src=null}}
   if(!src){src=await new Promise(function(res,rej){var img=new Image(),u=URL.createObjectURL(file);img.onload=function(){res(img)};img.onerror=function(){rej(new Error('load'))};img.src=u});w=src.naturalWidth;h=src.naturalHeight}
-  var s=Math.min(1,1280/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*s));c.height=Math.max(1,Math.round(h*s));
+  var s=Math.min(1,1080/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*s));c.height=Math.max(1,Math.round(h*s));
   c.getContext('2d').drawImage(src,0,0,c.width,c.height);
-  var d=c.toDataURL('image/jpeg',.78);
+  var d=c.toDataURL('image/jpeg',.75);
   if(!d||d.length<100)throw new Error('canvas');
   return d;
 }
 
-var view='cards',sk='id',sd=-1,statusF='all';
+var view='cards',statusF='all',sortK='id';
 function isNum(x){return typeof x==='number'&&!isNaN(x)}
 function isSold(c){return !!c.soldDate||isNum(c.soldPrice)}
 function money0(n){return '$'+Number(n).toLocaleString('en-US',{maximumFractionDigits:2})}
@@ -298,7 +326,7 @@ function render(){
     if(statusF==='held'&&isSold(c))return false;
     if(statusF==='sold'&&!isSold(c))return false;
     if(!q)return true;
-    return [c.brand,c.name,c.color,c.series,c.note,c.scale].join(' ').toLowerCase().indexOf(q)>=0;
+    return [c.brand,c.name,c.color,c.series,c.note,c.scale,c.channel].join(' ').toLowerCase().indexOf(q)>=0;
   });
   var soldN=cars.filter(isSold).length,heldN=cars.length-soldN,boxed=cars.filter(function(c){return c.box&&!isSold(c)}).length;
   if(!soldN)statusF='all';
@@ -306,27 +334,59 @@ function render(){
   $('#count').textContent=cars.length?(soldN?('持有 '+heldN+' 台（'+boxed+' 台保留包裝），已賣出 '+soldN+' 台'):('共 '+cars.length+' 台，其中 '+boxed+' 台保留包裝')):'';
   Array.prototype.forEach.call($('#tabs').children,function(b){b.setAttribute('aria-pressed',String(b.dataset.v===view))});
   $('#tools').style.display=view==='stats'?'none':'';
+  $('#add').style.display=view==='stats'?'none':'';
   $('#grid').style.display=view==='cards'?'':'none';
   $('#tbl').style.display=view==='table'?'':'none';
   $('#stats').style.display=view==='stats'?'':'none';
   var emptyMsg='<div class="empty">'+(cars.length?'找不到符合的小車':'還沒有小車。按右下角「新增小車」，拍一張照片開始建檔。')+'</div>';
-  function lab(c){var no=c.series||c.name||'';return '<span class="lab"><span class="br">'+esc(c.brand||'未填品牌')+'</span>'+(no?'<span class="no">'+esc(no)+'</span>':'')+'</span>'}
-  list=list.slice().sort(function(a,b){return b.id-a.id});
+  function lab(c,more){
+    var no=c.series||c.name||'',sub='';
+    if(more)sub=[c.series?c.name:'',isNum(c.price)?money(c.price):'',c.date?c.date.replace(/-/g,'/'):''].filter(Boolean).join(' · ');
+    return '<span class="lab"><span class="br">'+esc(c.brand||'未填品牌')+'</span>'+(no?'<span class="no">'+esc(no)+'</span>':'')+(sub?'<span class="sub2">'+esc(sub)+'</span>':'')+'</span>'}
+  list=list.slice().sort(sorter(sortK));
+  renderRemind();
   if(view==='cards'){
     $('#grid').innerHTML=list.length?list.map(function(c){
       return '<button class="card'+(isSold(c)?' is-sold':'')+'" data-id="'+c.id+'">'+(isSold(c)?'<em class="stamp">已賣出</em>':'')+(c.photo?'<img src="'+c.photo+'" alt="'+esc(c.name)+'" loading="lazy">':'<div class="ph">沒有照片</div>')+lab(c)+'</button>';
     }).join(''):'<div style="grid-column:1/-1">'+emptyMsg+'</div>';
   }else if(view==='table'){
     $('#tbl').innerHTML=list.length?list.map(function(c){
-      return '<button class="li'+(isSold(c)?' is-sold':'')+'" data-id="'+c.id+'">'+(c.photo?'<img class="lt" src="'+c.photo+'" alt="" loading="lazy">':'<div class="lt ph2"></div>')+lab(c)+(isSold(c)?'<span class="soldtag">已賣出</span>':'')+'<i class="chev">›</i></button>';
+      return '<button class="li'+(isSold(c)?' is-sold':'')+'" data-id="'+c.id+'">'+(c.photo?'<img class="lt" src="'+c.photo+'" alt="" loading="lazy">':'<div class="lt ph2"></div>')+lab(c,true)+(isSold(c)?'<span class="soldtag">已賣出</span>':'')+'<i class="chev">›</i></button>';
     }).join(''):emptyMsg;
   }else{
     var hb=[];cars.forEach(function(c){if(!isSold(c)&&c.brand&&hb.indexOf(c.brand)<0)hb.push(c.brand)});
     $('#stats').innerHTML=cars.length?
       '<div class="big3"><div><b>'+heldN+'</b><span>持有中</span></div><div><b>'+soldN+'</b><span>已賣出</span></div><div><b>'+hb.length+'</b><span>品牌數</span></div></div>'+moneyCards()+
       '<div class="sec">各品牌台數（持有中，點一下查看）</div>'+bars('brand','data-sb')+
-      '<div class="sec">各比例台數（持有中，點一下查看）</div>'+bars('scale','data-ss'):emptyMsg;
+      '<div class="sec">各比例台數（持有中，點一下查看）</div>'+bars('scale','data-ss')+
+      spendBars('每年花費（依購買日期）',function(c){return c.date?c.date.slice(0,4)+' 年':''},true):emptyMsg;
   }
+}
+function sorter(k){
+  var byId=function(a,b){return b.id-a.id};
+  if(k==='date')return function(a,b){return (b.date||'').localeCompare(a.date||'')||byId(a,b)};
+  if(k==='priceD')return function(a,b){return (isNum(b.price)?b.price:-1)-(isNum(a.price)?a.price:-1)||byId(a,b)};
+  if(k==='priceA')return function(a,b){var x=isNum(a.price)?a.price:1e15,y=isNum(b.price)?b.price:1e15;return x-y||byId(a,b)};
+  if(k==='brand')return function(a,b){return (a.brand||'\uffff').localeCompare(b.brand||'\uffff','zh-Hant')||(a.series||a.name||'').localeCompare(b.series||b.name||'')||byId(a,b)};
+  return byId;
+}
+/* 花費長條：含已賣出的車（花出去的錢還是算），只算有填價格的 */
+function spendBars(title,keyFn,byKey){
+  var m={},n={};
+  cars.forEach(function(c){if(!isNum(c.price))return;var k=keyFn(c);if(!k)return;m[k]=(m[k]||0)+c.price;n[k]=(n[k]||0)+1});
+  var rows=Object.keys(m).map(function(k){return [k,m[k],n[k]]});
+  if(!rows.length)return '';
+  rows.sort(byKey?function(a,b){return b[0].localeCompare(a[0])}:function(a,b){return b[1]-a[1]});
+  var mx=Math.max.apply(null,rows.map(function(r){return r[1]}))||1;
+  return '<div class="sec">'+esc(title)+'</div>'+rows.map(function(r){
+    return '<div class="bk w n"><span class="l">'+esc(r[0])+'</span><span class="t"><i style="width:'+Math.round(r[1]/mx*100)+'%"></i></span><span class="c">'+money0(r[1])+'<br><small style="color:var(--sub)">'+r[2]+' 台</small></span></div>'}).join('');
+}
+/* 備份提醒：有資料且超過 30 天沒匯出 */
+function renderRemind(){
+  var el=$('#remind'),last=+ls('dg-lastbk')||0,snooze=+ls('dg-bksnooze')||0,now=Date.now(),DAY=864e5;
+  if(!cars.length||now-last<30*DAY||now<snooze){el.innerHTML='';return}
+  var t=last?'已經 '+Math.floor((now-last)/DAY)+' 天沒備份了':'還沒備份過，手機清資料就會全部消失';
+  el.innerHTML='<span>⚠ '+t+'</span><button type="button" data-r="go">立即備份</button><button type="button" class="x" data-r="later" aria-label="一週後再提醒">稍後</button>';
 }
 
 function moneyCards(){
@@ -351,7 +411,7 @@ function openDetail(c){
     '<dl class="dl">'+rows.map(function(r){return '<dt>'+r[0]+'</dt><dd>'+esc(r[1])+'</dd>'}).join('')+'</dl>'+
     '<div class="btns"><button class="btn" id="dclose" type="button">關閉</button><button class="btn main" id="dedit" type="button">編輯</button></div>';
   var th=$('#dpanel .dth');if(th)th.onclick=function(e){var i=e.target.closest('img');if(!i)return;$('#dmain').src=ph[+i.dataset.i];Array.prototype.forEach.call(th.children,function(x){x.classList.toggle('on',x===i)})};
-  $('#dsheet').classList.add('on');
+  $('#dsheet').classList.add('on');$('#dpanel').scrollTop=0;
   $('#dclose').onclick=function(){$('#dsheet').classList.remove('on')};
   $('#dedit').onclick=function(){$('#dsheet').classList.remove('on');openForm(c)};
 }
@@ -371,17 +431,42 @@ function openForm(c){
   $('#soldPrice').value=(c&&typeof c.soldPrice==='number')?c.soldPrice:'';
   if(!c)$('#scale').value='1:64';
   $('#box').checked=!!(c&&c.box);$('#del').style.display=c?'':'none';$('#msg').textContent='';$('#aimsg').textContent='';
-  setPic();$('#sheet').classList.add('on');
+  setPic();checkDup();formSnap=formState();$('#sheet').classList.add('on');
+  $('#sheet .panel').scrollTop=0;$('#pic').scrollLeft=0;
 }
-function closeForm(){formSeq++;$('#sheet').classList.remove('on')}
+var formSnap='';
+var FIELDS=['brand','name','scale','color','series','date','price','channel','soldDate','soldPrice','note'];
+function formState(){return JSON.stringify([FIELDS.map(function(k){return $('#'+k).value.trim()}),$('#box').checked,photos.map(function(p){return p.length+p.slice(-24)})])}
+function closeForm(force){
+  if(force!==true&&$('#sheet').classList.contains('on')&&formState()!==formSnap&&!confirm('還沒儲存，確定要放棄這次的修改嗎？'))return;
+  formSeq++;$('#sheet').classList.remove('on');
+}
+/* 重複提醒：同編號，或同品牌＋同車款 */
+function checkDup(){
+  var norm=function(s){return String(s||'').trim().toLowerCase().replace(/\s+/g,'')};
+  var b=norm($('#brand').value),s=norm($('#series').value),n=norm($('#name').value),me=cur?cur.id:null,hit=[],why='';
+  if(s){hit=cars.filter(function(c){return c.id!==me&&norm(c.series)===s&&(!b||!c.brand||norm(c.brand)===b)});why='相同編號'}
+  if(!hit.length&&b&&n){hit=cars.filter(function(c){return c.id!==me&&norm(c.brand)===b&&norm(c.name)===n});why='同品牌同車款'}
+  if(!hit.length){$('#dup').textContent='';return}
+  var held=hit.filter(function(c){return !isSold(c)}).length;
+  $('#dup').textContent='⚠ 收藏裡已有 '+hit.length+' 台'+why+(held<hit.length?'（持有中 '+held+' 台）':'')+'，確認不是重複購買。';
+}
+['brand','name','series'].forEach(function(k){$('#'+k).addEventListener('input',checkDup)});
+/* 卡片／列表用的小縮圖，避免每張卡都載入 1080px 原圖 */
+async function thumb(src){
+  var img=await loadImg(src),s=Math.min(1,480/Math.max(img.width,img.height)),c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(img.width*s));c.height=Math.max(1,Math.round(img.height*s));
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',.72);
+}
 async function pick(e){
-  var inp=e.target,fs=Array.prototype.slice.call(inp.files||[]);
+  var inp=e.target,fs=Array.prototype.slice.call(inp.files||[]),mySeq=formSeq;
   if(!fs.length)return;
   var msg=$('#msg'),bad=0,full=false;
   msg.textContent='照片處理中…';
   for(var i=0;i<fs.length;i++){
     if(photos.length>=8){full=true;break}
-    try{photos.push(await shrink(fs[i]));setPic()}catch(x){bad++}
+    try{var d=await shrink(fs[i]);if(mySeq!==formSeq)return;photos.push(d);setPic()}catch(x){bad++}
   }
   msg.textContent=full?'最多放 8 張照片。':bad?'有 '+bad+' 張照片無法讀取，請換一張或改用「從相簿選」。':'';
   try{inp.value=''}catch(z){}
@@ -398,29 +483,38 @@ async function save(){
   var sn=parseFloat($('#soldPrice').value);c.soldPrice=isNaN(sn)?null:Math.max(0,sn);
   if(c.date&&c.soldDate&&c.soldDate<c.date){$('#msg').textContent='賣出日期不能早於購買日期。';return}
   if(!c.name&&!c.brand&&!c.photo){$('#msg').textContent='請至少填寫品牌、車款，或加入一張照片。';return}
-  await dbPut(c);
-  var i=cars.findIndex(function(x){return x.id===c.id});
-  if(i>=0)cars[i]=c;else cars.push(c);
-  closeForm();render();
+  var btn=$('#save');btn.disabled=true;
+  try{
+    if(photos[0]){
+      if(cur&&cur.photos&&cur.photos[0]===photos[0]&&cur.photo&&cur.photo!==photos[0])c.photo=cur.photo;
+      else{try{c.photo=await thumb(photos[0])}catch(te){c.photo=photos[0]}}
+    }
+    await dbPut(c);
+    var i=cars.findIndex(function(x){return x.id===c.id});
+    if(i>=0)cars[i]=c;else cars.push(c);
+    closeForm(true);render();
+  }finally{btn.disabled=false}
 }
 async function remove(){
   if(!cur||!confirm('確定要刪除這台小車嗎？刪除後無法復原。'))return;
-  await dbDel(cur.id);cars=cars.filter(function(x){return x.id!==cur.id});closeForm();render();
+  await dbDel(cur.id);cars=cars.filter(function(x){return x.id!==cur.id});closeForm(true);render();
 }
 
 $('#add').onclick=function(){openForm()};
 $('#cancel').onclick=closeForm;$('#save').onclick=save;$('#del').onclick=remove;
+$('#sort').onchange=function(){sortK=this.value;ls('dg-sort',sortK);render()};
+$('#remind').onclick=function(e){
+  var b=e.target.closest('[data-r]');if(!b)return;
+  if(b.dataset.r==='go'){$('#bmsg').textContent='';$('#bsheet').classList.add('on')}
+  else{ls('dg-bksnooze',String(Date.now()+7*864e5));renderRemind()}
+};
 $('#cam').onclick=function(){$('#fcam').click()};$('#up').onclick=function(){$('#fup').click()};
 $('#fcam').onchange=pick;$('#fup').onchange=pick;
 $('#q').oninput=render;
 $('#chips').onclick=function(e){var b=e.target.closest('.chip');if(b){brandF=b.dataset.b;render()}};
 function byId(el){var k=el.closest('[data-id]');return k?cars.find(function(x){return x.id===+k.dataset.id}):null}
 $('#grid').onclick=function(e){openDetail(byId(e.target))};
-$('#tbl').onclick=function(e){
-  var h=e.target.closest('th[data-k]');
-  if(h){var k=h.dataset.k;if(sk===k)sd=-sd;else{sk=k;sd=(k==='id'||k==='box')?-1:1}render();return}
-  openDetail(byId(e.target));
-};
+$('#tbl').onclick=function(e){openDetail(byId(e.target))};
 $('#schips').onclick=function(e){var b=e.target.closest('button');if(b){statusF=b.dataset.s;render()}};
 $('#tabs').onclick=function(e){var b=e.target.closest('button');if(b){view=b.dataset.v;render()}};
 $('#stats').onclick=function(e){
@@ -437,22 +531,54 @@ $('#hclose').onclick=function(){$('#hsheet').classList.remove('on')};
 $('#hsheet').onclick=function(e){if(e.target===$('#hsheet'))$('#hsheet').classList.remove('on')};
 $('#dsheet').onclick=function(e){if(e.target===$('#dsheet'))$('#dsheet').classList.remove('on')};
 $('#sheet').onclick=function(e){if(e.target===$('#sheet'))closeForm()};
+/* 開著面板時鎖住背景捲動 */
+var lockObs=new MutationObserver(function(){document.body.classList.toggle('lock',!!document.querySelector('.sheet.on'))});
+Array.prototype.forEach.call(document.querySelectorAll('.sheet'),function(s){lockObs.observe(s,{attributes:true,attributeFilter:['class']})});
+/* 電腦上按 Esc 關閉最上層的面板或選單 */
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Escape')return;
+  if(!$('#menu').hidden){$('#menu').hidden=true;$('#mb').setAttribute('aria-expanded','false');return}
+  if($('#sheet').classList.contains('on')){closeForm();return}
+  var on=document.querySelectorAll('.sheet.on');if(on.length)on[on.length-1].classList.remove('on');
+});
 $('#bk').onclick=function(){$('#bmsg').textContent='';$('#bsheet').classList.add('on')};
 $('#bclose').onclick=function(){$('#bsheet').classList.remove('on')};
-$('#bmake').onclick=async function(){
-  var d=new Date(),p=function(n){return String(n).padStart(2,'0')},msg=$('#bmsg');
-  var name='小車庫備份-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'.json';
-  var blob=new Blob([JSON.stringify({app:'diecast-garage',version:1,exported:d.toISOString(),cars:cars})],{type:'application/json'});
-  var file=null;try{file=new File([blob],name,{type:'application/json'})}catch(e){}
+function stamp(){var d=new Date(),p=function(n){return String(n).padStart(2,'0')};return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())}
+/* 先試分享選單（iPhone 可存到「檔案」），不支援就直接下載。回傳 'shared' | 'downloaded' | 'cancel' */
+async function saveFile(blob,name,type){
+  var file=null;try{file=new File([blob],name,{type:type})}catch(e){}
   try{
-    if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
-      await navigator.share({files:[file],title:name});
-      msg.textContent='請在分享選單選「儲存到檔案」，備份才算完成。';return;
-    }
-  }catch(e){if(e&&e.name==='AbortError'){msg.textContent='已取消匯出。';return}}
+    if(file&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});return 'shared'}
+  }catch(e){if(e&&e.name==='AbortError')return 'cancel'}
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
   setTimeout(function(){URL.revokeObjectURL(a.href)},10000);
-  msg.textContent='已產生備份檔「'+name+'」（共 '+cars.length+' 台），請到「檔案」App 的下載項目確認。';
+  return 'downloaded';
+}
+$('#bmake').onclick=async function(){
+  var msg=$('#bmsg'),name='小車庫備份-'+stamp()+'.json';
+  var blob=new Blob([JSON.stringify({app:'diecast-garage',version:1,exported:new Date().toISOString(),cars:cars})],{type:'application/json'});
+  var r=await saveFile(blob,name,'application/json');
+  if(r==='cancel'){msg.textContent='已取消匯出。';return}
+  ls('dg-lastbk',String(Date.now()));renderRemind();
+  msg.textContent=r==='shared'?'請在分享選單選「儲存到檔案」，備份才算完成。':'已產生備份檔「'+name+'」（共 '+cars.length+' 台），請到「檔案」App 的下載項目確認。';
+};
+$('#bcsv').onclick=async function(){
+  var msg=$('#bmsg');
+  if(!cars.length){msg.textContent='還沒有資料可以匯出。';return}
+  var cell=function(v){
+    if(v==null)v='';
+    if(typeof v==='string'&&/^[=+@\t\r]/.test(v))v="'"+v; /* 避免被 Excel 當成公式 */
+    return '"'+String(v).replace(/"/g,'""')+'"';
+  };
+  var head=['品牌','車款','比例','顏色','系列／編號','購買日期','購入價格','通路','保留包裝','狀態','賣出日期','賣出價格','損益','備註','新增日期'];
+  var rows=cars.slice().sort(function(a,b){return a.id-b.id}).map(function(c){
+    var both=isNum(c.price)&&isNum(c.soldPrice);
+    return [c.brand,c.name,c.scale,c.color,c.series,c.date,isNum(c.price)?c.price:'',c.channel,c.box?'有':'',isSold(c)?'已賣出':'持有中',c.soldDate,isNum(c.soldPrice)?c.soldPrice:'',both?c.soldPrice-c.price:'',c.note,fdate(c.id)];
+  });
+  var csv='\ufeff'+[head].concat(rows).map(function(r){return r.map(cell).join(',')}).join('\r\n');
+  var name='小車庫清單-'+stamp()+'.csv';
+  var r=await saveFile(new Blob([csv],{type:'text/csv;charset=utf-8'}),name,'text/csv');
+  msg.textContent=r==='cancel'?'已取消匯出。':'已匯出「'+name+'」（共 '+cars.length+' 台，不含照片）。';
 };
 $('#brest').onclick=function(){$('#bfile').click()};
 async function restoreText(txt){
@@ -485,13 +611,13 @@ $('#ks').onclick=function(){$('#kin').value=ls('dg-gkey');$('#kmodel').value=ls(
 $('#kclose').onclick=function(){$('#ksheet').classList.remove('on')};
 $('#ksave').onclick=function(){var k=$('#kin').value.trim();ls('dg-gkey',k);ls('dg-gmodel',$('#kmodel').value.trim());$('#kmsg').textContent=k?'已儲存。':'已清除金鑰。'};
 function say(t){var o=$('#aimsg');o.textContent=t;try{o.scrollIntoView({block:'nearest'})}catch(e){}}
-var TIP='　也可以改按「OCR 讀文字」（免費、不需金鑰）。';
+var TIP='　也可以直接手動填寫。';
 $('#ai').onclick=async function(){
   var btn=$('#ai'),tick=null,mySeq=formSeq,stale=function(){return mySeq!==formSeq};
   if(!photos.length){say('請先拍照或選一張照片。');return}
   if(navigator.onLine===false){say('目前沒有網路連線，請連上網路後再試。');return}
   var key=ls('dg-gkey');
-  if(!key){say('尚未設定 API 金鑰，請先貼上金鑰；或改按「OCR 讀文字」。');$('#kmsg').textContent='請先貼上 API 金鑰才能使用 AI 辨識。';$('#kin').value='';$('#kmodel').value=ls('dg-gmodel');$('#ksheet').classList.add('on');return}
+  if(!key){say('尚未設定 API 金鑰，請先貼上金鑰；或直接手動填寫。');$('#kmsg').textContent='請先貼上 API 金鑰才能使用 AI 辨識。';$('#kin').value='';$('#kmodel').value=ls('dg-gmodel');$('#ksheet').classList.add('on');return}
   btn.disabled=true;btn.textContent='辨識中…';
   var t0=Date.now(),phase='正在把照片送去辨識';
   tick=setInterval(function(){if(!stale())say(phase+'…（已等 '+Math.round((Date.now()-t0)/1000)+' 秒）')},1000);say(phase+'…');
@@ -558,6 +684,7 @@ $('#ai').onclick=async function(){
     if(stale())return;
     var n=0;
     ['brand','name','scale','color','series'].forEach(function(k){if(typeof r[k]==='string'&&r[k].trim()&&!$('#'+k).value.trim()){$('#'+k).value=r[k].trim();n++}});
+    checkDup();
     clearInterval(tick);
     say(n?'已填入 '+n+' 個欄位（用了 '+Math.round((Date.now()-t0)/1000)+' 秒），辨識可能有誤，請確認後再儲存。':'沒有辨識出可填的資訊，請手動填寫，或換一張更清楚的照片。');
   }catch(e){
@@ -577,38 +704,6 @@ $('#ai').onclick=async function(){
   }finally{clearInterval(tick);if(!stale()){btn.disabled=false;btn.textContent='AI 辨識'}}
 };
 
-/* ---- OCR (Tesseract.js, runs on the phone) ---- */
-var tessP=null;
-function loadTess(){
-  if(window.Tesseract)return Promise.resolve();
-  if(!tessP)tessP=new Promise(function(res,rej){var sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';sc.onload=res;sc.onerror=function(){tessP=null;rej(new Error('load'))};document.head.appendChild(sc)});
-  return tessP;
-}
-var BRANDS=[['MINIGT','MINI GT'],['TOMICALIMITED','Tomica Limited Vintage'],['TOMICA','Tomica'],['HOTWHEELS','Hot Wheels'],['TARMACWORKS','Tarmac Works'],['TARMAC','Tarmac Works'],['INNO64','Inno64'],['MATCHBOX','Matchbox'],['KAIDOHOUSE','Kaido House'],['POPRACE','POP RACE'],['MAJORETTE','Majorette'],['TOMYTEC','Tomytec'],['BBURAGO','Bburago'],['GREENLIGHT','Greenlight'],['JOHNNYLIGHTNING','Johnny Lightning'],['M2MACHINES','M2 Machines'],['SOLIDO','Solido'],['NOREV','Norev'],['AUTOART','AUTOart'],['MODELCOLLECT','Model Collect']];
-function lev1(a,b){
-  if(a===b)return true;var la=a.length,lb=b.length;if(Math.abs(la-lb)>1)return false;
-  var i=0,j=0,e=0;
-  while(i<la&&j<lb){if(a[i]===b[j]){i++;j++;continue}if(++e>1)return false;if(la>lb)i++;else if(la<lb)j++;else{i++;j++}}
-  return e+(la-i)+(lb-j)<=1;
-}
-function hasFuzzy(text,key){
-  if(text.indexOf(key)>=0)return true;
-  if(key.length<6)return false;
-  for(var L=key.length-1;L<=key.length+1;L++)for(var p=0;p+L<=text.length;p++)if(lev1(text.substr(p,L),key))return true;
-  return false;
-}
-function parseOCR(t){
-  var u=String(t||'').toUpperCase().replace(/\|/g,'I'),compact=u.replace(/[^A-Z0-9]/g,''),brand='',num='',m;
-  for(var i=0;i<BRANDS.length;i++){if(hasFuzzy(compact,BRANDS[i][0])){brand=BRANDS[i][1];break}}
-  if(!brand&&compact.indexOf('MINI')>=0&&compact.indexOf('COOPER')<0)brand='MINI GT';
-  var fix=function(x){return x.replace(/[OQD]/g,'0').replace(/[IL]/g,'1')};
-  if((m=u.match(/[MN]\s*[G6C]\s*T\s*[-:]?\s*([0-9OQDIL]{4,5})\b/))){num='MGT'+fix(m[1]);if(!brand)brand='MINI GT'}
-  else if((m=u.match(/\bT64[A-Z]?-\d{3}-[A-Z0-9]{2,6}\b/)))num=m[0];
-  else if((m=u.match(/\bIN64-[A-Z0-9-]{3,}\b/)))num=m[0];
-  else if(brand==='Tomica'&&(m=u.match(/\bNO\.?\s*(\d{1,3})\b/)))num='No.'+m[1];
-  else if(brand==='Hot Wheels'&&(m=u.match(/\b[A-Z]{3}\d{2}\b/)))num=m[0];
-  return {brand:brand,num:num};
-}
 async function aiImage(src){
   var img=await loadImg(src),s=Math.min(1,768/Math.max(img.width,img.height)),c=document.createElement('canvas');
   c.width=Math.max(1,Math.round(img.width*s));c.height=Math.max(1,Math.round(img.height*s));
@@ -616,50 +711,30 @@ async function aiImage(src){
   return c.toDataURL('image/jpeg',.7).split(',')[1];
 }
 function loadImg(src){return new Promise(function(res,rej){var i=new Image();i.onload=function(){res(i)};i.onerror=rej;i.src=src})}
-async function ocrBoost(src){
-  var img=await loadImg(src),s=Math.min(2,1800/Math.max(img.width,img.height)),w=Math.round(img.width*s),h=Math.round(img.height*s);
-  var c=document.createElement('canvas');c.width=w;c.height=h;
-  var x=c.getContext('2d');x.drawImage(img,0,0,w,h);
-  var d=x.getImageData(0,0,w,h),a=d.data,hist=new Uint32Array(256),i,g;
-  for(i=0;i<a.length;i+=4){g=(a[i]*299+a[i+1]*587+a[i+2]*114)/1000|0;a[i]=g;hist[g]++}
-  var tot=w*h,lo=0,hi=255,acc=0;
-  for(i=0;i<256;i++){acc+=hist[i];if(acc>tot*.02){lo=i;break}}
-  acc=0;for(i=255;i>=0;i--){acc+=hist[i];if(acc>tot*.02){hi=i;break}}
-  var rng=Math.max(1,hi-lo);
-  for(i=0;i<a.length;i+=4){g=(a[i]-lo)*255/rng;g=g<0?0:g>255?255:g;a[i]=a[i+1]=a[i+2]=g}
-  x.putImageData(d,0,0);
-  return c;
+/* 舊資料轉換：封面原本存整張大圖，改存小縮圖（原圖仍保留在 photos 裡） */
+async function migrateThumbs(){
+  var changed=0;
+  for(var i=0;i<cars.length;i++){
+    var c=cars[i];
+    if(!c||!c.photo)continue;
+    var ph=c.photos&&c.photos.length?c.photos:[c.photo];
+    if(c.photo!==ph[0])continue;
+    var t;try{t=await thumb(ph[0])}catch(e){continue}
+    /* 使用者正在編輯或還原時跳過，避免蓋掉剛存的資料 */
+    if(cars.indexOf(c)<0||$('#sheet').classList.contains('on')||$('#bsheet').classList.contains('on'))continue;
+    var nc=Object.assign({},c,{photos:ph.slice(),photo:t});
+    await dbPut(nc);
+    var k=cars.indexOf(c);if(k>=0){cars[k]=nc;changed++}
+  }
+  if(changed)render();
 }
-$('#ocr').onclick=async function(){
-  var btn=$('#ocr'),worker=null;
-  if(!photos.length){say('請先拍照或選一張照片。');return}
-  btn.disabled=true;btn.textContent='讀取中…';
-  try{
-    say('正在載入文字辨識引擎。第一次使用需要下載一些資料，請保持連線…');
-    await loadTess();
-    var N=Math.min(photos.length,3),total=N*2,step=0;
-    worker=await Tesseract.createWorker('eng',1,{logger:function(m){if(m.status==='recognizing text')say('讀取照片文字，第 '+(step+1)+'／'+total+' 步… '+Math.round(m.progress*100)+'%')}});
-    await worker.setParameters({tessedit_pageseg_mode:Tesseract.PSM.SPARSE_TEXT});
-    var all='';
-    for(var n=0;n<N;n++){
-      var r1=await worker.recognize(photos[n]);all+='\n'+r1.data.text;step++;
-      var r2=await worker.recognize(await ocrBoost(photos[n]));all+='\n'+r2.data.text;step++;
-    }
-    var p=parseOCR(all),got=[];
-    if(p.brand&&!$('#brand').value.trim()){$('#brand').value=p.brand;got.push('品牌「'+p.brand+'」')}
-    if(p.num&&!$('#series').value.trim()){$('#series').value=p.num;got.push('編號「'+p.num+'」')}
-    var words=all.split(/\s+/).filter(function(w){return /[A-Za-z0-9]{3,}/.test(w)}).filter(function(w,i,arr){return arr.indexOf(w)===i}).slice(0,14).join(' ');
-    if(got.length)say('已填入：'+got.join('、')+'。請確認是否正確。'+(p.num?'':'　沒有讀到編號，請拍一張編號標籤的特寫。'));
-    else if(p.brand||p.num)say('讀到品牌／編號（'+[p.brand,p.num].filter(Boolean).join('、')+'），但欄位已有內容，沒有覆蓋。');
-    else say(words?'讀到一些字，但找不到已知的品牌或編號。讀到：'+words+'。建議拍包裝上品牌與編號的特寫，或改用 AI 辨識。':'沒有讀到文字。請讓包裝上的字更大、更清楚、不要反光，再試一次。');
-  }catch(e){
-    say(e&&e.message==='load'?'無法下載文字辨識引擎，請確認網路連線後再試。':'文字辨識失敗，請換一張更清楚的照片再試。')
-  }finally{try{if(worker)await worker.terminate()}catch(z){}btn.disabled=false;btn.textContent='OCR 讀文字'}
-};
 (async function(){
+  sortK=ls('dg-sort')||'id';$('#sort').value=sortK;if(!$('#sort').value){sortK='id';$('#sort').value='id'}
   db=await openDB();cars=await loadAll();render();
   if(!cars.length&&!ls('dg-seen')){ls('dg-seen','1');showHelp()}
-  if(!db){$('#count').textContent='此瀏覽器無法儲存資料，關閉頁面後內容會消失。'}
+  if(!db){$('#count').textContent='此瀏覽器無法儲存資料，關閉頁面後內容會消失。';return}
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+  setTimeout(migrateThumbs,800);
 })();
 </script>
 </body>
