@@ -838,8 +838,8 @@ function buildSell(){
     var p=askMap[c.id],title=[c.brand,c.name].filter(Boolean).join('｜')||'小車';
     L.push((items.length>1?(i+1)+'. ':'')+title);
     var info=[c.series?'編號 '+c.series:'',c.scale?'比例 '+c.scale:'',c.color||'',c.box?'有原盒':'無盒'].filter(Boolean).join('｜');
-    if(info)L.push('　'+info);
-    if(isNum(p)){L.push('　售價 '+nt(p)+tag(shipOf(c.id)));ships.push(shipOf(c.id));sum+=p}else{L.push('　售價：私訊詢問');allP=false}
+    if(info)L.push('• '+info);
+    if(isNum(p)){L.push('• 售價 '+nt(p)+tag(shipOf(c.id)));ships.push(shipOf(c.id));sum+=p}else{L.push('• 售價：私訊詢問');allP=false}
     L.push('');
   });
   if($('#ssum').checked&&items.length>1&&allP)L.push('合計 '+nt(sum)+(ships.every(function(v){return v===ships[0]})?tag(ships[0]):''),'');
