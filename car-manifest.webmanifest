@@ -1,9 +1,10 @@
 {
+  "id": "./",
   "name": "小車庫",
   "short_name": "小車庫",
   "description": "用手機記錄小車收藏：拍照建檔、品牌與編號整理、購買成本統計。",
   "lang": "zh-TW",
-  "start_url": "./Car.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f3ead8",

@@ -1044,7 +1044,12 @@ async function migrateThumbs(){
 }
 (async function(){
   /* 離線快取：只管小車庫自己的頁面，GitHub 上其他工具不受影響 */
-  try{if('serviceWorker' in navigator&&window.isSecureContext&&location.protocol!=='file:')navigator.serviceWorker.register('car-sw.js',{scope:'./Car.html'}).catch(function(){})}catch(e){}
+  try{if('serviceWorker' in navigator&&window.isSecureContext&&location.protocol!=='file:')(function(){
+    var sw=navigator.serviceWorker;
+    /* 清掉舊版（檔名還是 Car.html 時）留下的快取設定 */
+    if(sw.getRegistrations)sw.getRegistrations().then(function(rs){rs.forEach(function(r){if(/Car\.html$/.test(r.scope))r.unregister()})}).catch(function(){});
+    sw.register('car-sw.js',{scope:'./'}).catch(function(){});
+  })()}catch(e){}
   sortK=ls('dg-sort')||'id';$('#sort').value=sortK;if(!$('#sort').value){sortK='id';$('#sort').value='id'}
   db=await openDB();cars=await loadAll();render();
   if(!cars.length&&!ls('dg-seen')){ls('dg-seen','1');showHelp()}

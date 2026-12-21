@@ -1,8 +1,8 @@
 /* 小車庫 離線快取
-   只管理小車庫自己的檔案，不影響同一個 GitHub 網站上的其他頁面。
+   跟著所在資料夾運作，不寫死檔名（主頁面叫 index.html 或其他名字都可以）。
    主頁面「先連網、失敗才用快取」：有網路時永遠拿到最新版，沒網路時也能打開。 */
-var CACHE = 'diecast-garage-v1';
-var CORE = ['Car.html', 'car-manifest.webmanifest', 'car-icon-192.png', 'car-icon-512.png', 'car-apple-touch-icon.png'];
+var CACHE = 'diecast-garage-v2';
+var CORE = ['./', 'car-manifest.webmanifest', 'car-icon-192.png', 'car-icon-512.png', 'car-apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(CORE); }).then(function () { return self.skipWaiting(); }));
@@ -15,9 +15,8 @@ self.addEventListener('activate', function (e) {
 });
 
 function isCore(url) {
-  if (url.origin !== self.location.origin) return false;
-  var base = self.registration.scope.replace(/[^/]*$/, '');
-  return CORE.some(function (f) { return url.href.split('?')[0] === base + f; });
+  var u = url.href.split('?')[0].split('#')[0];
+  return CORE.some(function (f) { return u === new URL(f, self.registration.scope).href; });
 }
 
 self.addEventListener('fetch', function (e) {
@@ -25,12 +24,12 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET') return;            /* AI 辨識等請求直接放行 */
   var url = new URL(req.url);
 
-  /* 主頁面：先連網，失敗才用快取 */
-  if (req.mode === 'navigate' || /\/Car\.html$/.test(url.pathname)) {
+  /* 打開頁面：先連網，失敗才用快取 */
+  if (req.mode === 'navigate') {
     e.respondWith(fetch(req).then(function (res) {
-      if (res && res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put('Car.html', copy); }); }
+      if (res && res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put('./', copy); }); }
       return res;
-    }).catch(function () { return caches.match('Car.html'); }));
+    }).catch(function () { return caches.match('./'); }));
     return;
   }
 
