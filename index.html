@@ -130,14 +130,7 @@ input[type=date].f::-webkit-date-and-time-value,input[type=month].f::-webkit-dat
 .stamp{position:absolute;left:8px;top:8px;z-index:2;background:var(--red);color:#fff;font-style:normal;font-size:12px;font-weight:800;padding:3px 10px;border-radius:6px;border:2px solid var(--ink);transform:rotate(-6deg)}
 .is-sold img{filter:saturate(.35) brightness(.95)}
 .ftype{margin:-4px 0 14px}
-.prelink{display:flex;align-items:center;gap:8px;width:100%;margin:-10px 0 16px;padding:9px 14px;border:2.5px solid var(--ink);border-radius:14px 16px 13px 17px;background:var(--card);box-shadow:3px 3px 0 var(--sh);font-size:14px;font-weight:800;color:var(--blue);text-align:left;cursor:pointer}
-.prelink[hidden]{display:none}
-.prelink span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.prelink em{flex:none;font-style:normal;background:var(--red);color:#fff;border-radius:99px;padding:2px 9px;font-size:12px}
-.prelink i{flex:none;font-style:normal;font-size:22px;color:var(--red);line-height:1}
-.preback{display:table;margin:2px 0 14px;border:2px solid var(--ink);background:var(--card);border-radius:99px;padding:5px 14px;font-weight:800;font-size:15px;cursor:pointer;box-shadow:2px 2px 0 var(--sh)}
-.preback[hidden]{display:none}
-.premode #tabs button[data-v=stats]{display:none}
+.tabs button .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-left:4px;vertical-align:middle}
 .stamp.pre,.soldtag.pre{background:var(--blue);color:var(--onblue)}
 .stamp.pre.late,.soldtag.pre.late{background:var(--red);color:#fff}
 .soldtag.pre{text-align:center;line-height:1.25}
@@ -146,6 +139,9 @@ input[type=date].f::-webkit-date-and-time-value,input[type=month].f::-webkit-dat
 .picking .li{padding-right:52px}
 .soldtag{flex:none;background:var(--red);color:#fff;font-size:12px;font-weight:800;padding:2px 9px;border-radius:6px;border:2px solid var(--ink)}
 .big3.money{margin:-6px 0 8px}
+.big3.big4{grid-template-columns:repeat(4,1fr);gap:9px}
+.big3.big4 span{font-size:12.5px}
+.big3.big2{grid-template-columns:repeat(2,1fr)}
 .big3.money b{font-size:20px;color:var(--ink);word-break:break-all}
 .big3.money b.pos{color:var(--blue)}.big3.money b.neg{color:var(--red)}
 .note{font-size:12.5px;color:var(--sub);margin:0 0 18px;line-height:1.5}
@@ -224,19 +220,16 @@ body.lock{overflow:hidden}
 <div class="wrap">
   <button class="mb" id="mb" type="button" aria-label="選單" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <div class="menu" id="menu" hidden>
-    <button id="pl" type="button">預購清單</button>
     <button id="sl" type="button">出售文案</button>
     <button id="bk" type="button">備份與還原</button>
     <button id="ks" type="button">AI 辨識設定</button>
     <button id="hl" type="button">使用說明</button>
   </div>
-  <button class="preback" id="preback" type="button" hidden>‹ 回小車庫</button>
   <h1 id="ttl1">小車庫</h1>
   <div class="under"></div>
   <p class="count" id="count"></p>
-  <button class="prelink" id="prelink" type="button" hidden></button>
   <div class="remind" id="remind"></div>
-  <div class="tabs" id="tabs"><button data-v="cards" aria-pressed="true">卡片</button><button data-v="table" aria-pressed="false">列表</button><button data-v="stats" aria-pressed="false">統計</button></div>
+  <div class="tabs" id="tabs"><button data-v="cards" aria-pressed="true">卡片</button><button data-v="table" aria-pressed="false">列表</button><button data-v="stats" aria-pressed="false">統計</button><button data-v="pre" aria-pressed="false">預購</button></div>
   <div id="tools">
     <input class="search" id="q" type="search" placeholder="搜尋品牌、車款、編號、通路、備註">
     <div class="sortbar"><select id="sort" aria-label="排序方式">
@@ -399,7 +392,7 @@ body.lock{overflow:hidden}
     <h3>統計</h3>
     <p>「統計」分頁會顯示持有中與已賣出的台數、各品牌與各比例的台數，以及購買總成本。車子賣掉後，在編輯頁填「賣出日期」和「賣出價格」，卡片會標示已賣出，統計頁會算出賣出收入、賣出損益與淨花費，也會列出每年花費。</p>
     <h3>預購清單</h3>
-    <p>預購的車跟收藏分開管理。新增時在表單最上面切到「預購」即可（在預購清單裡新增則預設是預購）。主畫面有預購時會出現「預購中 N 台」的連結，點一下進入預購清單；也可以從右上角選單進入。預購可以記錄下訂日期、預購總價、預計到貨月份和訂金。清單依到貨時間排序，過了預計月份還沒到的會標紅色，上方會顯示總價、已付訂金和尾款。到貨時打開那台車按「已到貨」，順便拍照、確認價格後儲存，它就會移到小車庫。按左上「‹ 回小車庫」回到收藏。</p>
+    <p>預購的車跟收藏分開管理。新增時在表單最上面切到「預購」即可（在預購清單裡新增則預設是預購）。點上方的「預購」分頁進入預購清單，點卡片或列表就回到收藏。預購可以記錄下訂日期、預購總價、預計到貨月份和訂金。清單依到貨時間排序，過了預計月份還沒到的會標紅色，上方會顯示總價、已付訂金和尾款。到貨時打開那台車按「已到貨」，順便拍照、確認價格後儲存，它就會移到小車庫。</p>
     <h3>出售文案</h3>
     <p>右上角選單選「出售文案」，點選要賣的車（已賣出的不能選），按「產生文案」。每台填上售價，文案會自動更新，按「複製文案」就能貼到社團或拍賣。「分享照片」會一次分享這幾台的封面照。每台售價下面可以選「含運／不含運」，上面的運費按鈕可以一次全部套用。交易方式和結尾收在下面，會記住，下次不用重打。發文後按「把這幾台標記為出售中」，之後在狀態選單選「出售中」就能快速找到它們。成交時打開那台車按「已賣出」，會帶入今天日期和開價，確認後儲存。不賣了的話，到編輯頁取消勾選「出售中」。</p>
     <h3>避免買重複</h3>
@@ -473,14 +466,12 @@ function render(){
   $('#ssel').style.display=(soldN||saleN)?'':'none';var eo=$('#sort option[value="eta"]');eo.hidden=eo.disabled=!preMode;if(!preMode&&sortK==='eta'){sortK='id';$('#sort').value='id'}$('#ssel').value=statusF;$('#ssel').classList.toggle('on',statusF!=='all');
   $('#count').textContent=cars.length?(soldN?('持有 '+heldN+' 台（'+boxed+' 台保留包裝）'+saleT+'，已賣出 '+soldN+' 台'):('共 '+heldN+' 台，其中 '+boxed+' 台保留包裝'+saleT)):'';
   if(preMode)$('#count').innerHTML=preSummary();
-  $('#ttl1').textContent=preMode?'預購清單':'小車庫';$('#preback').hidden=!preMode;document.body.classList.toggle('premode',preMode);
-  $('#pl').textContent='預購清單'+(preN?'（'+preN+'）':'');
+  document.body.classList.toggle('premode',preMode);
   var lateN=cars.filter(isLate).length,nextEta=cars.filter(isPre).map(function(c){return c.eta}).filter(Boolean).sort()[0];
-  $('#prelink').hidden=preMode||!preN;
-  if(preN&&!preMode)$('#prelink').innerHTML='<span>預購中 '+preN+' 台'+(nextEta?'・最快 '+nextEta.replace('-','/')+' 到貨':'')+'</span>'+(lateN?'<em>'+lateN+' 台已逾期</em>':'')+'<i>›</i>';
+  $('#tabs [data-v=pre]').innerHTML='預購'+(preN?' '+preN:'')+(lateN?'<i class="dot" aria-label="有逾期"></i>':'');
   if(preMode){$('#ssel').style.display='none';$('#remind').innerHTML=''}
   $('#add').textContent=preMode?'＋ 新增預購':'＋ 新增小車';
-  Array.prototype.forEach.call($('#tabs').children,function(b){b.setAttribute('aria-pressed',String(b.dataset.v===view));b.disabled=selMode&&b.dataset.v!==view});
+  Array.prototype.forEach.call($('#tabs').children,function(b){var on=preMode?b.dataset.v==='pre':b.dataset.v===view;b.setAttribute('aria-pressed',String(on));b.disabled=selMode&&!on});
   $('#tools').style.display=view==='stats'?'none':'';
   if(preMode&&view==='stats')view='table';
   $('#add').style.display=(view==='stats'||selMode)?'none':'';
@@ -507,16 +498,24 @@ function render(){
   }else{
     var hb=[];cars.forEach(function(c){if(isHeld(c)&&c.brand&&hb.indexOf(c.brand)<0)hb.push(c.brand)});
     $('#stats').innerHTML=cars.length?
-      '<div class="big3"><div><b>'+heldN+'</b><span>持有中</span></div><div><b>'+soldN+'</b><span>已賣出</span></div><div><b>'+hb.length+'</b><span>品牌數</span></div></div>'+moneyCards()+saleNote()+
+      '<div class="big3 big4"><div><b>'+heldN+'</b><span>持有中</span></div><div><b>'+preN+'</b><span>預購中</span></div><div><b>'+soldN+'</b><span>已賣出</span></div><div><b>'+hb.length+'</b><span>品牌數</span></div></div>'+moneyCards()+preRow()+saleNote()+
       '<div class="sec">各品牌台數（持有中，點一下查看）</div>'+bars('brand','data-sb')+
       '<div class="sec">各比例台數（持有中，點一下查看）</div>'+bars('scale','data-ss')+
-      spendBars('每年花費（依購買日期）',function(c){return c.date?c.date.slice(0,4)+' 年':''},true)+preNote():emptyMsg;
+      spendBars('每年花費（依購買日期）',function(c){return c.date?c.date.slice(0,4)+' 年':''},true):emptyMsg;
   }
 }
 function preSummary(){
   var p=cars.filter(isPre);if(!p.length)return '';
   var tot=p.filter(function(c){return isNum(c.price)}).reduce(function(a,c){return a+c.price},0),dep=p.reduce(function(a,c){return a+(isNum(c.deposit)?c.deposit:0)},0),late=p.filter(isLate).length;
   return esc('預購 '+p.length+' 台・總價 '+money(tot)+'・已付訂金 '+money(dep)+'・尾款約 '+money(Math.max(0,tot-dep)))+(late?'<span style="color:var(--red);font-weight:800">・'+late+' 台已過預計到貨</span>':'');
+}
+/* 統計頁：預購金額與已付訂金（不計入購買總成本） */
+function preRow(){
+  var p=cars.filter(isPre);if(!p.length)return '';
+  var tot=p.filter(function(c){return isNum(c.price)}).reduce(function(a,c){return a+c.price},0),dep=p.reduce(function(a,c){return a+(isNum(c.deposit)?c.deposit:0)},0);
+  var next=p.map(function(c){return c.eta}).filter(Boolean).sort()[0],late=p.filter(isLate).length;
+  return '<div class="big3 money big2"><div><b>'+money0(tot)+'</b><span>預購金額</span></div><div><b>'+money0(dep)+'</b><span>已付訂金</span></div></div>'+
+    '<p class="note">預購 '+p.length+' 台還沒到貨，不計入購買總成本；尾款約 '+money0(Math.max(0,tot-dep))+(next?'，最快 '+next.replace('-','/')+' 到貨':'')+(late?'，<span style="color:var(--red);font-weight:800">'+late+' 台已過預計到貨月份</span>':'')+'。</p>';
 }
 function preNote(){
   var p=cars.filter(isPre);if(!p.length)return '';
@@ -714,9 +713,7 @@ function syncHints(){Array.prototype.forEach.call(document.querySelectorAll('.dw
 ['date','eta'].forEach(function(k){$('#'+k).addEventListener('input',syncHints);$('#'+k).addEventListener('change',syncHints)});
 function enterPre(){if(selMode)exitSel();if(!preMode)preSort={sortK:sortK,view:view,brandF:brandF};preMode=true;view='table';brandF='全部';$('#q').value='';sortK='eta';$('#sort').value='eta';render();window.scrollTo(0,0)}
 function exitPre(){preMode=false;if(preSort){sortK=preSort.sortK;$('#sort').value=sortK;view=preSort.view;brandF=preSort.brandF;preSort=null}$('#q').value='';render();window.scrollTo(0,0)}
-$('#pl').onclick=enterPre;
-$('#preback').onclick=exitPre;
-$('#prelink').onclick=enterPre;
+
 $('#cancel').onclick=closeForm;$('#save').onclick=save;$('#del').onclick=remove;
 $('#sort').onchange=function(){sortK=this.value;ls('dg-sort',sortK);render()};
 $('#remind').onclick=function(e){
@@ -737,7 +734,12 @@ function cardClick(e){
 $('#grid').onclick=cardClick;
 $('#tbl').onclick=cardClick;
 $('#ssel').onchange=function(){statusF=this.value;render()};
-$('#tabs').onclick=function(e){if(selMode)return;var b=e.target.closest('button');if(b){view=b.dataset.v;render()}};
+$('#tabs').onclick=function(e){
+  if(selMode)return;var b=e.target.closest('button');if(!b)return;var v=b.dataset.v;
+  if(v==='pre'){enterPre();return}
+  if(preMode){preMode=false;if(preSort){sortK=preSort.sortK;$('#sort').value=sortK;brandF=preSort.brandF;preSort=null}$('#q').value=''}
+  view=v;render();
+};
 $('#stats').onclick=function(e){
   var b=e.target.closest('[data-sb]'),c=e.target.closest('[data-ss]');
   if(b){statusF='held';brandF=b.dataset.sb;$('#q').value='';view='cards';render();window.scrollTo(0,0)}
