@@ -631,7 +631,8 @@ function checkDup(){
   var norm=function(s){return String(s||'').trim().toLowerCase().replace(/\s+/g,'')};
   var b=norm($('#brand').value),s=norm($('#series').value),n=norm($('#name').value),me=cur?cur.id:null,hit=[],why='';
   if(s){hit=cars.filter(function(c){return c.id!==me&&norm(c.series)===s&&(!b||!c.brand||norm(c.brand)===b)});why='相同編號'}
-  if(!hit.length&&b&&n){hit=cars.filter(function(c){return c.id!==me&&norm(c.brand)===b&&norm(c.name)===n});why='同品牌同車款'}
+  /* 編號優先：有填編號就只比編號；沒填編號才比品牌＋車款 */
+  if(!s&&b&&n){hit=cars.filter(function(c){return c.id!==me&&norm(c.brand)===b&&norm(c.name)===n});why='同品牌同車款'}
   if(!hit.length){$('#dup').textContent='';return}
   var held=hit.filter(function(c){return !isSold(c)}).length;
   var pn=hit.filter(isPre).length;
