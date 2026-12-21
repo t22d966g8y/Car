@@ -464,7 +464,7 @@ function render(){
   var saleN=cars.filter(isListed).length,saleT=saleN?'，出售中 '+saleN+' 台':'';
   if(!soldN&&!saleN&&!preN)statusF='all';
   $('#ssel').style.display=(soldN||saleN)?'':'none';var eo=$('#sort option[value="eta"]');eo.hidden=eo.disabled=!preMode;if(!preMode&&sortK==='eta'){sortK='id';$('#sort').value='id'}$('#ssel').value=statusF;$('#ssel').classList.toggle('on',statusF!=='all');
-  $('#count').textContent=cars.length?(soldN?('持有 '+heldN+' 台（'+boxed+' 台保留包裝）'+saleT+'，已賣出 '+soldN+' 台'):('共 '+heldN+' 台，其中 '+boxed+' 台保留包裝'+saleT)):'';
+  $('#count').textContent=cars.length?(soldN?('持有 '+heldN+' 台'+saleT+'，已賣出 '+soldN+' 台'):('共 '+heldN+' 台'+saleT)):'';
   if(preMode)$('#count').innerHTML=preSummary();
   document.body.classList.toggle('premode',preMode);
   var lateN=cars.filter(isLate).length,nextEta=cars.filter(isPre).map(function(c){return c.eta}).filter(Boolean).sort()[0];
