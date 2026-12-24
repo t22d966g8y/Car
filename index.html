@@ -216,6 +216,7 @@ body.lock .wrap,body.lock .fab,body.lock .selbar{display:none!important}
 #sout{font-size:16px;line-height:1.6;min-height:220px;overflow:hidden;resize:none}
 /* 鍵盤彈出時：面板底色延伸到鍵盤後面（新版 iPhone 鍵盤是半透明的），內容往上推到鍵盤上方 */
 .panel{padding-bottom:calc(22px + env(safe-area-inset-bottom,0px) + var(--kb,0px))!important}
+.sheet{inset:auto 0 auto 0;top:0;height:var(--fullh,100%)}
 </style>
 </head>
 <body>
@@ -758,7 +759,21 @@ $('#hsheet').onclick=function(e){if(e.target===$('#hsheet'))$('#hsheet').classLi
 $('#dsheet').onclick=function(e){if(e.target===$('#dsheet'))$('#dsheet').classList.remove('on')};
 $('#sheet').onclick=function(e){if(e.target===$('#sheet'))closeForm()};
 /* 鍵盤彈出時，讓面板貼齊實際看得到的範圍（iPhone 打字時畫面不會跑掉） */
-if(window.visualViewport){(function(){var vv=window.visualViewport,r=document.documentElement.style,last=-1;function fit(){var kb=Math.max(0,Math.round(window.innerHeight-vv.height));if(kb<60)kb=0;if(Math.abs(kb-last)<20)return;last=kb;r.setProperty('--kb',kb+'px')}vv.addEventListener('resize',fit);fit()})()}
+/* 面板高度固定為整個螢幕高（不跟著鍵盤縮小），鍵盤後面一律是表單本身；
+   鍵盤高度用「螢幕原本高度 − 目前可見高度」計算，在主畫面 App 模式也算得出來 */
+(function(){
+  var r=document.documentElement.style,vv=window.visualViewport,full=0,lastKb=-1;
+  function fit(){
+    var vis=vv?vv.height:window.innerHeight;
+    full=Math.max(full,window.innerHeight,vis);
+    var kb=Math.round(full-vis);if(kb<60)kb=0;
+    r.setProperty('--fullh',full+'px');
+    if(Math.abs(kb-lastKb)>=20){lastKb=kb;r.setProperty('--kb',kb+'px')}
+  }
+  window.addEventListener('resize',fit);if(vv)vv.addEventListener('resize',fit);
+  window.addEventListener('orientationchange',function(){full=0;setTimeout(fit,400)});
+  fit();
+})();
 /* 開著面板時鎖住背景捲動 */
 var savedY=0;
 var lockObs=new MutationObserver(function(){
@@ -973,7 +988,13 @@ function buildSell(){
   if(end)L.push(end);
   return L.join('\n').replace(/\n{3,}/g,'\n\n').trim();
 }
-function growOut(){var t=$('#sout');t.style.height='auto';t.style.height=(t.scrollHeight+4)+'px'}
+/* 文案框依內容長高。iPhone Safari 沒有捲動錨定，調整高度時面板會往上跳、游標跑掉，
+   所以要先記住面板捲動位置，調完再放回去；高度沒變就不動 */
+function growOut(){
+  var t=$('#sout'),p=$('#ssheet .panel'),st=p.scrollTop,old=t.offsetHeight;
+  t.style.height='auto';var h=Math.max(220,t.scrollHeight+4);
+  t.style.height=(h===old?old:h)+'px';p.scrollTop=st;
+}
 var shipMap={};
 function shipOf(id){return id in shipMap?shipMap[id]:ls('dg-sship')}
 function refreshSell(){var vs=selCars().map(function(c){return shipOf(c.id)}),v=vs.length&&vs.every(function(x){return x===vs[0]})?vs[0]:null;Array.prototype.forEach.call($('#sship').children,function(b){b.setAttribute('aria-pressed',String(b.dataset.v===v))});$('#sout').value=buildSell();growOut()}
